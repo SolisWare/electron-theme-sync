@@ -15,6 +15,18 @@ export interface ThemeState {
   isDark: boolean;
 }
 
+export interface SetupThemeSyncOptions {
+  /**
+   * Directory to persist the chosen mode in (typically `app.getPath("userData")`).
+   * A single small JSON file is written here — no dependency on any other store package.
+   */
+  persistPath: string;
+  /** Override the persisted file's name. Default: "theme-sync.json". */
+  fileName?: string;
+}
+
+export type ThemeSyncCleanup = () => void;
+
 /** IPC channel names. Exported so main/preload/renderer can never drift out of sync. */
 export const CHANNELS = {
   GET_STATE: "electron-theme-sync:get-state",

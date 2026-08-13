@@ -8,19 +8,15 @@
 import { ipcMain, nativeTheme, webContents } from "electron";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { CHANNELS, type ThemeMode, type ThemeState } from "./types";
+import {
+  CHANNELS,
+  type SetupThemeSyncOptions,
+  type ThemeMode,
+  type ThemeState,
+  type ThemeSyncCleanup,
+} from "./types";
 
-export interface SetupThemeSyncOptions {
-  /**
-   * Directory to persist the chosen mode in (typically `app.getPath("userData")`).
-   * A single small JSON file is written here — no dependency on any other store package.
-   */
-  persistPath: string;
-  /** Override the persisted file's name. Default: "theme-sync.json". */
-  fileName?: string;
-}
-
-export type ThemeSyncCleanup = () => void;
+export type { SetupThemeSyncOptions, ThemeSyncCleanup } from "./types";
 
 let activeCleanup: ThemeSyncCleanup | undefined;
 
@@ -30,7 +26,10 @@ function isThemeMode(value: unknown): value is ThemeMode {
 
 function readPersistedMode(filePath: string): ThemeMode | null {
   try {
-    if (!existsSync(filePath)) return null;
+    if (!existsSync(filePath)) {
+      return null;
+    }
+
     const raw = JSON.parse(readFileSync(filePath, "utf-8"));
     if (raw?.mode === "system" || raw?.mode === "light" || raw?.mode === "dark") {
       return raw.mode;
@@ -83,7 +82,9 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
   let setModeHandlerRegistered = false;
 
   const broadcast = () => {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
 
     const state = currentState(nativeTheme.themeSource as ThemeMode);
     for (const wc of webContents.getAllWebContents()) {
@@ -94,7 +95,10 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
   // Changing themeSource may emit "updated" synchronously. Queueing broadcasts lets
   // that event and the explicit SET_MODE notification collapse into one update.
   const scheduleBroadcast = () => {
-    if (disposed || broadcastScheduled) return;
+    if (disposed || broadcastScheduled) {
+      return;
+    }
+
     broadcastScheduled = true;
     queueMicrotask(() => {
       broadcastScheduled = false;
@@ -103,12 +107,21 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
   };
 
   const cleanup: ThemeSyncCleanup = () => {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
+
     disposed = true;
     nativeTheme.removeListener("updated", scheduleBroadcast);
-    if (getStateHandlerRegistered) ipcMain.removeHandler(CHANNELS.GET_STATE);
-    if (setModeHandlerRegistered) ipcMain.removeHandler(CHANNELS.SET_MODE);
-    if (activeCleanup === cleanup) activeCleanup = undefined;
+    if (getStateHandlerRegistered) {
+      ipcMain.removeHandler(CHANNELS.GET_STATE);
+    }
+    if (setModeHandlerRegistered) {
+      ipcMain.removeHandler(CHANNELS.SET_MODE);
+    }
+    if (activeCleanup === cleanup) {
+      activeCleanup = undefined;
+    }
   };
 
   nativeTheme.on("updated", scheduleBroadcast);

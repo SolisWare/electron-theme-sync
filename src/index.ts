@@ -43,11 +43,15 @@ export function useSystemTheme(): UseSystemThemeResult {
     let cancelled = false;
 
     bridge.getState().then((initial) => {
-      if (!cancelled) setState(initial);
+      if (!cancelled) {
+        setState(initial);
+      }
     });
 
     const unsubscribe = bridge.onStateChanged((next) => {
-      if (!cancelled) setState(next);
+      if (!cancelled) {
+        setState(next);
+      }
     });
 
     return () => {
