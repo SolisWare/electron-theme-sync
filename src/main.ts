@@ -24,6 +24,10 @@ export type ThemeSyncCleanup = () => void;
 
 let activeCleanup: ThemeSyncCleanup | undefined;
 
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === "system" || value === "light" || value === "dark";
+}
+
 function readPersistedMode(filePath: string): ThemeMode | null {
   try {
     if (!existsSync(filePath)) return null;
@@ -113,7 +117,13 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
     ipcMain.handle(CHANNELS.GET_STATE, () => currentState(nativeTheme.themeSource as ThemeMode));
     getStateHandlerRegistered = true;
 
-    ipcMain.handle(CHANNELS.SET_MODE, (_event, mode: ThemeMode) => {
+    ipcMain.handle(CHANNELS.SET_MODE, (_event, mode: unknown) => {
+      if (!isThemeMode(mode)) {
+        throw new TypeError(
+          'electron-theme-sync: invalid theme mode. Expected "system", "light", or "dark".'
+        );
+      }
+
       nativeTheme.themeSource = mode;
       writePersistedMode(filePath, mode);
       // Notify even when changing the selected mode does not change the resolved color.
