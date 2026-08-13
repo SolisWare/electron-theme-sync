@@ -28,8 +28,10 @@ import { app } from "electron";
 import { setupThemeSync } from "electron-theme-sync/main";
 
 app.whenReady().then(() => {
-  setupThemeSync({ persistPath: app.getPath("userData") });
+  const cleanupThemeSync = setupThemeSync({ persistPath: app.getPath("userData") });
   // ...create your BrowserWindow as usual
+
+  app.once("before-quit", cleanupThemeSync);
 });
 ```
 
@@ -75,7 +77,7 @@ function App() {
 | `persistPath` | `string` | Directory to persist the chosen mode in — typically `app.getPath("userData")` |
 | `fileName` | `string` | Optional. Override the persisted file's name. Default: `"theme-sync.json"` |
 
-Restores the persisted mode on startup, listens for OS theme changes, and registers the IPC handlers the preload bridge calls.
+Restores the persisted mode on startup, listens for OS theme changes, and registers the IPC handlers the preload bridge calls. It returns an idempotent cleanup function that removes those listeners and handlers. Calling `setupThemeSync()` again before cleanup throws an error.
 
 ### `exposeThemeSyncBridge()` — `electron-theme-sync/preload`
 

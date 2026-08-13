@@ -20,6 +20,10 @@ export interface SetupThemeSyncOptions {
   fileName?: string;
 }
 
+export type ThemeSyncCleanup = () => void;
+
+let activeCleanup: ThemeSyncCleanup | undefined;
+
 function readPersistedMode(filePath: string): ThemeMode | null {
   try {
     if (!existsSync(filePath)) return null;
@@ -52,8 +56,16 @@ function currentState(mode: ThemeMode): ThemeState {
  * One-time main-process setup. Call this once, after `app.whenReady()`.
  * Wires nativeTheme, restores the persisted mode, and registers IPC handlers
  * consumed by the preload bridge (see `electron-theme-sync/preload`).
+ * Returns a cleanup function that removes every listener and IPC handler it registers.
  */
-export function setupThemeSync(options: SetupThemeSyncOptions): void {
+export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup {
+  if (activeCleanup) {
+    throw new Error(
+      "electron-theme-sync: setupThemeSync() has already been called. " +
+        "Call the cleanup function before setting it up again."
+    );
+  }
+
   const filePath = join(options.persistPath, options.fileName ?? "theme-sync.json");
 
   const persisted = readPersistedMode(filePath);
@@ -61,25 +73,59 @@ export function setupThemeSync(options: SetupThemeSyncOptions): void {
     nativeTheme.themeSource = persisted;
   }
 
+  let disposed = false;
+  let broadcastScheduled = false;
+  let getStateHandlerRegistered = false;
+  let setModeHandlerRegistered = false;
+
   const broadcast = () => {
+    if (disposed) return;
+
     const state = currentState(nativeTheme.themeSource as ThemeMode);
     for (const wc of webContents.getAllWebContents()) {
       wc.send(CHANNELS.STATE_CHANGED, state);
     }
   };
 
-  nativeTheme.on("updated", broadcast);
+  // Changing themeSource may emit "updated" synchronously. Queueing broadcasts lets
+  // that event and the explicit SET_MODE notification collapse into one update.
+  const scheduleBroadcast = () => {
+    if (disposed || broadcastScheduled) return;
+    broadcastScheduled = true;
+    queueMicrotask(() => {
+      broadcastScheduled = false;
+      broadcast();
+    });
+  };
 
-  ipcMain.handle(CHANNELS.GET_STATE, () => currentState(nativeTheme.themeSource as ThemeMode));
+  const cleanup: ThemeSyncCleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    nativeTheme.removeListener("updated", scheduleBroadcast);
+    if (getStateHandlerRegistered) ipcMain.removeHandler(CHANNELS.GET_STATE);
+    if (setModeHandlerRegistered) ipcMain.removeHandler(CHANNELS.SET_MODE);
+    if (activeCleanup === cleanup) activeCleanup = undefined;
+  };
 
-  ipcMain.handle(CHANNELS.SET_MODE, (_event, mode: ThemeMode) => {
-    nativeTheme.themeSource = mode;
-    writePersistedMode(filePath, mode);
-    // nativeTheme.themeSource assignment triggers "updated" synchronously in most cases,
-    // but we broadcast explicitly too so callers get a state back even if the OS resolves
-    // isDark asynchronously on some platforms.
-    const state = currentState(mode);
-    broadcast();
-    return state;
-  });
+  nativeTheme.on("updated", scheduleBroadcast);
+
+  try {
+    ipcMain.handle(CHANNELS.GET_STATE, () => currentState(nativeTheme.themeSource as ThemeMode));
+    getStateHandlerRegistered = true;
+
+    ipcMain.handle(CHANNELS.SET_MODE, (_event, mode: ThemeMode) => {
+      nativeTheme.themeSource = mode;
+      writePersistedMode(filePath, mode);
+      // Notify even when changing the selected mode does not change the resolved color.
+      scheduleBroadcast();
+      return currentState(mode);
+    });
+    setModeHandlerRegistered = true;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+
+  activeCleanup = cleanup;
+  return cleanup;
 }
