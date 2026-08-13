@@ -1,0 +1,70 @@
+{
+  "name": "electron-theme-sync",
+  "version": "0.1.0",
+  "description": "A React hook (useSystemTheme) synced to Electron's nativeTheme, with a persisted Light/Dark/System override.",
+  "keywords": [
+    "electron",
+    "theme",
+    "dark-mode",
+    "native-theme",
+    "react-hook",
+    "typescript"
+  ],
+  "author": {
+    "name": "SolisWare",
+    "email": "solisware@mail.com",
+    "url": "https://solisware.com"
+  },
+  "copyright": "Copyright (c) 2026 SolisWare and contributors. All rights reserved. Licensed under the MIT license. See the LICENSE file in the project root directory for details.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./main": {
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.js",
+      "require": "./dist/main.cjs"
+    },
+    "./preload": {
+      "types": "./dist/preload.d.ts",
+      "import": "./dist/preload.js",
+      "require": "./dist/preload.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "electron": ">=20.0.0",
+    "react": ">=17.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "electron": "^32.0.0",
+    "react": "^18.3.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/soliswaredev/electron-theme-sync"
+  }
+}
