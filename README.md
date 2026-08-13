@@ -49,10 +49,21 @@ exposeThemeSyncBridge();
 import { useSystemTheme } from "electron-theme-sync";
 
 function ThemeToggle() {
-  const { mode, isDark, setMode } = useSystemTheme();
+  const { mode, isReady, error, setMode } = useSystemTheme();
+
+  if (!isReady) {
+    return <span>{error ? error.message : "Loading theme…"}</span>;
+  }
 
   return (
-    <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+    <select
+      value={mode}
+      onChange={(event) => {
+        void setMode(event.target.value as typeof mode).catch(() => {
+          // The hook exposes the failure through `error` and restores the previous mode.
+        });
+      }}
+    >
       <option value="system">System</option>
       <option value="light">Light</option>
       <option value="dark">Dark</option>
@@ -85,11 +96,27 @@ Exposes `window.electronThemeSync` via `contextBridge`. Call this in your preloa
 
 ### `useSystemTheme()` — `electron-theme-sync`
 
-Returns `{ mode, isDark, setMode }`:
+Returns `{ mode, isDark, isReady, error, setMode }`:
 
 - `mode` — `"system" | "light" | "dark"`, the user's chosen setting
 - `isDark` — live resolved boolean, updates instantly on OS theme change when `mode` is `"system"`
-- `setMode(mode)` — updates the mode, persists it in the main process, and broadcasts the change to every window
+- `isReady` — `true` after the hook receives its first state from the main process
+- `error` — the latest bridge or IPC error, or `null`; cleared by a successful update
+- `setMode(mode)` — optimistically updates the mode and returns a promise. On failure, it restores the previous state, sets `error`, and rejects. On success, it resolves after reconciling the authoritative main-process state
+
+### Loading and errors
+
+Before the main process responds, the hook uses `{ mode: "system", isDark: false }` as a temporary fallback and returns `isReady: false`. Because that fallback may not match the user's actual system theme, delay theme-dependent rendering until `isReady` becomes `true` if an initial light-theme flash would be noticeable.
+
+`error` is populated when the preload bridge is unavailable, the initial state request fails, or `setMode()` fails. A successful state update clears it. Configuration errors such as a missing preload bridge leave `isReady` as `false`.
+
+`setMode()` also rejects on failure so event handlers can perform their own logging, notifications, or recovery. If the hook's `error` value is sufficient for the UI, attach a no-op rejection handler to avoid an unhandled promise rejection:
+
+```tsx
+void setMode("dark").catch(() => {
+  // The hook exposes the failure through `error`.
+});
+```
 
 ## Scope
 
