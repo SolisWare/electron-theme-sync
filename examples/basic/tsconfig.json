@@ -1,0 +1,20 @@
+/**
+ * Copyright (c) 2026 SolisWare and contributors.
+ *
+ * All rights reserved. Licensed under the MIT license.
+ * See the LICENSE file in the project root directory for details.
+ */
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "vite.config.ts"]
+}

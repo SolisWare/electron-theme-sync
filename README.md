@@ -19,6 +19,9 @@ npm install electron-theme-sync
 
 `electron` and `react` are peer dependencies.
 
+A complete runnable Electron and React application is available in
+[`examples/basic`](https://github.com/SolisWare/electron-theme-sync/tree/main/examples/basic).
+
 ## Usage
 
 **1. Main process** — call once, after `app.whenReady()`:
