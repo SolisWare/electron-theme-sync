@@ -108,6 +108,11 @@ Returns `{ mode, isDark, isReady, error, setMode }`:
 - `error` — the latest bridge or IPC error, or `null`; cleared by a successful update
 - `setMode(mode)` — optimistically updates the mode and returns a promise. On failure, it restores the previous state, sets `error`, and rejects. On success, it resolves after reconciling the authoritative main-process state
 
+All `useSystemTheme()` calls within one renderer share a single store, initial
+IPC request, and main-process subscription. Delayed initialization or mutation
+responses are ignored when a newer broadcast has already arrived, so mounting
+the hook in multiple components cannot move the renderer back to stale state.
+
 ### Loading and errors
 
 Before the main process responds, the hook uses `{ mode: "system", isDark: false }` as a temporary fallback and returns `isReady: false`. Because that fallback may not match the user's actual system theme, delay theme-dependent rendering until `isReady` becomes `true` if an initial light-theme flash would be noticeable.
