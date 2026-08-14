@@ -133,6 +133,30 @@ This package solves **state and sync** — it does not touch your CSS or styling
 
 It also doesn't depend on any other store package — persistence is a single small JSON file it manages itself, though it composes cleanly alongside something like `electron-secure-store` if you're already using one for other settings.
 
+## Testing
+
+Run the complete release check with:
+
+```bash
+npm run check
+```
+
+Tests are split by runtime boundary:
+
+```text
+test/
+├── compatibility/   ESM and CommonJS package entry points
+├── main/            lifecycle, IPC validation, broadcasts, and persistence
+├── preload/         context bridge calls and subscription cleanup
+├── renderer/        shared hook store, stale responses, and failures
+├── fixtures/        JavaScript and TypeScript consumer projects
+├── framework/       lightweight folder-based test runner
+└── utils/           Electron process mocks
+```
+
+Each process suite also has its own npm script, such as `npm run test:main`,
+`npm run test:preload`, or `npm run test:renderer`.
+
 ## License
 
 MIT © [SolisWare](https://github.com/soliswaredev)
