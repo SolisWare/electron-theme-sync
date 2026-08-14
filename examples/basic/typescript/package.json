@@ -1,5 +1,5 @@
 {
-  "name": "electron-theme-sync-basic-example",
+  "name": "electron-theme-sync-typescript-example",
   "version": "1.0.0",
   "private": true,
   "description": "A complete Electron and React theme switcher example.",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "electron-theme-sync": "file:../..",
+    "electron-theme-sync": "file:../../..",
     "react": "^18.3.0",
     "react-dom": "^18.3.0"
   },

@@ -5,9 +5,9 @@ All rights reserved. Licensed under the MIT license.
 See the LICENSE file in the project root directory for details.
 -->
 
-# Basic Electron theme switcher
+# TypeScript Electron theme switcher
 
-This is a complete Electron, React, and TypeScript application using all three
+This standalone example is a complete Electron, React, and TypeScript application using all three
 `electron-theme-sync` entry points. It persists a Light, Dark, or System choice,
 applies the resolved theme to the document, and reports loading and IPC errors.
 
@@ -40,14 +40,14 @@ appearance changes.
 ## Install, build, and run
 
 Build the package first because the example consumes the repository through
-`file:../..`:
+`file:../../..`:
 
 ```bash
 # From the repository root
 npm ci
 npm run build
 
-cd examples/basic
+cd examples/basic/typescript
 npm ci
 npm start
 ```
