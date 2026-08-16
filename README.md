@@ -41,13 +41,53 @@ app.whenReady().then(() => {
 });
 ```
 
-**2. Preload script** — exposes the bridge safely to the renderer:
+**2. Preload script** — required by `useSystemTheme()` to expose the bridge safely to the renderer:
 
 ```ts
 import { exposeThemeSyncBridge } from "electron-theme-sync/preload";
 
 exposeThemeSyncBridge();
 ```
+
+Electron applications do not have to use a preload script in general, but this
+package requires one for renderer synchronization. With Electron's recommended
+`contextIsolation: true` and `nodeIntegration: false` settings, the renderer
+cannot access `ipcRenderer` directly. The preload bridge provides only the
+narrow theme API needed by the hook.
+
+If your application does not have a preload yet, create a minimal file such as
+`src/preload.ts` containing the code above. Configure your build to emit it as a
+JavaScript preload file, then pass that output path to `BrowserWindow`:
+
+```ts
+import { BrowserWindow } from "electron";
+import { join } from "node:path";
+
+const window = new BrowserWindow({
+  webPreferences: {
+    // Point this at the compiled preload output, not the TypeScript source.
+    preload: join(__dirname, "preload.cjs"),
+    contextIsolation: true,
+    nodeIntegration: false,
+  },
+});
+```
+
+The exact output path and extension depend on your application bundler. If the
+main process is native ESM and does not provide `__dirname`, resolve the compiled
+preload relative to `import.meta.url` instead:
+
+```ts
+import { fileURLToPath } from "node:url";
+
+const preload = fileURLToPath(new URL("./preload.cjs", import.meta.url));
+```
+
+An application that uses only `setupThemeSync()` in the main process does not
+need a preload. However, without `exposeThemeSyncBridge()`, the React hook cannot
+connect: `window.electronThemeSync` remains undefined, `isReady` remains false,
+and `error` reports the missing bridge. Do not work around this by enabling Node
+integration or exposing Electron's raw `ipcRenderer` to the page.
 
 **3. Renderer** — use the hook anywhere in your React tree:
 
@@ -98,7 +138,10 @@ Restores the persisted mode on startup, listens for OS theme changes, and regist
 
 ### `exposeThemeSyncBridge()` — `electron-theme-sync/preload`
 
-Exposes `window.electronThemeSync` via `contextBridge`. Call this in your preload script; never expose raw `ipcRenderer` to the renderer directly.
+Exposes `window.electronThemeSync` via `contextBridge`. A preload that calls this
+function is required when using `useSystemTheme()`. It may be a dedicated minimal
+preload or part of an existing application preload. Never expose raw
+`ipcRenderer` to the renderer directly.
 
 ### `useSystemTheme()` — `electron-theme-sync`
 
