@@ -18,6 +18,15 @@ const frameworkDirectory = dirname(fileURLToPath(import.meta.url));
 const persistPath = await mkdtemp(join(tmpdir(), "electron-theme-sync-integration-"));
 const resultPath = join(persistPath, "result.json");
 const applicationPath = resolve(frameworkDirectory, "../integration/app/main.cjs");
+const electronArguments = [];
+
+// Linux CI runners cannot configure Electron's root-owned SUID sandbox helper.
+// This affects only the disposable test process running inside the CI sandbox.
+if (process.platform === "linux") {
+  electronArguments.push("--no-sandbox");
+}
+electronArguments.push(applicationPath);
+
 const childEnvironment = {
   ...process.env,
   ELECTRON_DISABLE_SECURITY_WARNINGS: "true",
@@ -30,7 +39,7 @@ const childEnvironment = {
 delete childEnvironment.ELECTRON_RUN_AS_NODE;
 
 try {
-  const child = spawn(electronPath, [applicationPath], {
+  const child = spawn(electronPath, electronArguments, {
     env: childEnvironment,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -74,7 +83,7 @@ try {
   assert.deepEqual(result.broadcast, { mode: "dark", isDark: true });
   assert.deepEqual(result.persisted, { mode: "dark" });
 
-  console.log("pass: real Electron main/preload/renderer theme synchronization");
+  console.log("pass: Electron main/preload/renderer theme synchronization");
 } finally {
   await rm(persistPath, { recursive: true, force: true });
 }

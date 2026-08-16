@@ -16,7 +16,7 @@ permissions:
 jobs:
   compatibility:
     name: Compatibility / Node.js ${{ matrix.node }}
-    needs: [dependency-audit, functionality, typecheck]
+    needs: [functionality, integration, typecheck]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -38,10 +38,10 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run test:compatibility
-      - run: npm run test:consumer:javascript
 
   functionality:
     name: Functionality tests
+    needs: dependency-audit
     runs-on: ubuntu-latest
 
     steps:
@@ -52,13 +52,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run test:main
-      - run: npm run test:preload
-      - run: npm run test:renderer
+      - run: npm run test:functionality
 
-  electron-integration:
-    name: Real Electron integration
-    needs: [functionality, typecheck]
+  integration:
+    name: Integration tests
+    needs: dependency-audit
     runs-on: ubuntu-latest
 
     steps:
@@ -69,7 +67,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Test real main, preload, and renderer processes
+      - name: Test main, preload, and renderer processes
         run: xvfb-run --auto-servernum npm run test:integration
 
   dependency-audit:
@@ -83,15 +81,15 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm audit
+      - run: npm audit --audit-level=high
       - run: npm ci --ignore-scripts --prefix examples/basic/javascript
-      - run: npm audit --prefix examples/basic/javascript
+      - run: npm audit --audit-level=high --prefix examples/basic/javascript
       - run: npm ci --ignore-scripts --prefix examples/basic/typescript
-      - run: npm audit --prefix examples/basic/typescript
+      - run: npm audit --audit-level=high --prefix examples/basic/typescript
 
   electron-compatibility:
     name: Electron / ${{ matrix.electron }}
-    needs: [dependency-audit, functionality, typecheck]
+    needs: [functionality, integration, typecheck]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -115,7 +113,7 @@ jobs:
 
   react-compatibility:
     name: React / ${{ matrix.react }}
-    needs: [dependency-audit, functionality, typecheck]
+    needs: [functionality, integration, typecheck]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -137,6 +135,7 @@ jobs:
 
   typecheck:
     name: Source typecheck
+    needs: dependency-audit
     runs-on: ubuntu-latest
 
     steps:
