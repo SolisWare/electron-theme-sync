@@ -36,7 +36,7 @@ async function createWindow(): Promise<void> {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: join(__dirname, "../preload/preload.cjs"),
+      preload: join(__dirname, "preload.cjs"),
     },
   });
 
@@ -48,7 +48,7 @@ async function createWindow(): Promise<void> {
     console.error(`Renderer process exited: ${details.reason}`);
   });
 
-  await mainWindow.loadFile(join(__dirname, "../../renderer/index.html"));
+  await mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
 
   mainWindow.on("closed", () => {
     mainWindow = null;

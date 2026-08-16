@@ -4,12 +4,12 @@
   "private": true,
   "description": "A complete Electron and React theme switcher example in JavaScript.",
   "type": "module",
-  "main": "dist/electron/main/main.cjs",
+  "main": "dist/electron/main.cjs",
   "scripts": {
     "build": "npm run clean && npm run check && npm run build:electron && npm run build:renderer",
-    "build:electron": "tsup --config tsup.config.js",
+    "build:electron": "vite build --config vite.electron.config.js",
     "build:renderer": "vite build",
-    "check": "node --check src/main/main.js && node --check src/preload/preload.js && node --check scripts/clean.cjs && node --check scripts/start.cjs && node --check tsup.config.js && node --check vite.config.js",
+    "check": "node --check src/main/main.js && node --check src/preload/preload.js && node --check scripts/clean.cjs && node --check scripts/start.cjs && node --check vite.electron.config.js && node --check vite.config.js",
     "clean": "node scripts/clean.cjs",
     "start": "npm run build && node scripts/start.cjs"
   },
@@ -20,8 +20,7 @@
   },
   "devDependencies": {
     "electron": "^43.4.0",
-    "tsup": "^8.0.0",
-    "vite": "^5.4.0"
+    "vite": "^8.2.1"
   },
   "engines": {
     "node": ">=22.12.0"

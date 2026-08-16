@@ -1,0 +1,216 @@
+# Copyright (c) 2026 SolisWare and contributors.
+#
+# All rights reserved. Licensed under the MIT license.
+# See the LICENSE file in the project root directory for details.
+
+name: SolisWare electron-theme-sync CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    name: Compatibility / Node.js ${{ matrix.node }}
+    needs: [dependency-audit, functionality, typecheck]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [16, 18, 20, 22, 24, 26]
+
+    steps:
+      - uses: actions/checkout@v4
+      # Install and build with the current CI toolchain, then switch to the
+      # package runtime version under test. This keeps current Electron
+      # development dependencies separate from the library's Node.js baseline.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run test:compatibility
+      - run: npm run test:consumer:javascript
+
+  functionality:
+    name: Functionality tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:main
+      - run: npm run test:preload
+      - run: npm run test:renderer
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm audit
+      - run: npm ci --ignore-scripts --prefix examples/basic/javascript
+      - run: npm audit --prefix examples/basic/javascript
+      - run: npm ci --ignore-scripts --prefix examples/basic/typescript
+      - run: npm audit --prefix examples/basic/typescript
+
+  electron-compatibility:
+    name: Electron / ${{ matrix.electron }}
+    needs: [dependency-audit, functionality, typecheck]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        electron: ["20", "32", "43", "latest"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Install Electron ${{ matrix.electron }}
+        run: npm install --ignore-scripts --no-save --package-lock=false electron@${{ matrix.electron }}
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:main
+      - run: npm run test:preload
+      - run: npm run test:consumer:typescript
+
+  react-compatibility:
+    name: React / ${{ matrix.react }}
+    needs: [dependency-audit, functionality, typecheck]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: ["17", "18", "19", "latest"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Install React ${{ matrix.react }}
+        run: npm install --no-save --package-lock=false react@${{ matrix.react }} react-test-renderer@${{ matrix.react }}
+      - run: npm run build
+      - run: npm run test:renderer
+      - run: npm run test:consumer:javascript
+
+  typecheck:
+    name: Source typecheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  javascript-consumers:
+    name: JavaScript consumers
+    needs: [compatibility, electron-compatibility, react-compatibility]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:consumer:javascript
+
+  typescript-consumer:
+    name: TypeScript consumer
+    needs: [compatibility, electron-compatibility, react-compatibility]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:consumer:typescript
+
+  package:
+    name: Package artifact
+    needs:
+      - javascript-consumers
+      - typescript-consumer
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Create npm package
+        id: artifact
+        shell: bash
+        run: |
+          package_version="$(node -p "require('./package.json').version")"
+          artifact_name="solisware-electron-theme-sync-v${package_version}-b${GITHUB_RUN_NUMBER}"
+          mkdir -p artifacts
+          packed_filename="$(npm pack --silent --ignore-scripts --pack-destination artifacts | tail -n 1)"
+          mv "artifacts/${packed_filename}" "artifacts/${artifact_name}.tgz"
+          echo "name=${artifact_name}" >> "$GITHUB_OUTPUT"
+          echo "path=artifacts/${artifact_name}.tgz" >> "$GITHUB_OUTPUT"
+      - name: Install JavaScript example dependencies
+        run: npm ci --ignore-scripts --prefix examples/basic/javascript
+      - name: Install generated package in JavaScript example
+        shell: bash
+        run: |
+          package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
+          npm pkg set "dependencies.electron-theme-sync=file:${package_path}" --prefix examples/basic/javascript
+          npm install --ignore-scripts --package-lock=false --prefix examples/basic/javascript
+      - name: Build JavaScript example
+        run: npm run build --prefix examples/basic/javascript
+      - name: Install TypeScript example dependencies
+        run: npm ci --ignore-scripts --prefix examples/basic/typescript
+      - name: Install generated package in TypeScript example
+        shell: bash
+        run: |
+          package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
+          npm pkg set "dependencies.electron-theme-sync=file:${package_path}" --prefix examples/basic/typescript
+          npm install --ignore-scripts --package-lock=false --prefix examples/basic/typescript
+      - name: Build TypeScript example
+        run: npm run build --prefix examples/basic/typescript
+      - name: Upload npm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ steps.artifact.outputs.path }}
+          if-no-files-found: error

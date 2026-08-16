@@ -18,24 +18,24 @@
   "copyright": "Copyright (c) 2026 SolisWare and contributors. All rights reserved. Licensed under the MIT license. See the LICENSE file in the project root directory for details.",
   "license": "MIT",
   "type": "module",
-  "main": "./dist/index.cjs",
+  "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "require": "./dist/cjs/index.js"
     },
     "./main": {
       "types": "./dist/main.d.ts",
       "import": "./dist/main.js",
-      "require": "./dist/main.cjs"
+      "require": "./dist/cjs/main.js"
     },
     "./preload": {
       "types": "./dist/preload.d.ts",
       "import": "./dist/preload.js",
-      "require": "./dist/preload.cjs"
+      "require": "./dist/cjs/preload.js"
     }
   },
   "files": [
@@ -44,8 +44,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
     "test": "npm run build && npm run test:compatibility && npm run test:main && npm run test:preload && npm run test:renderer && npm run test:consumer:javascript && npm run test:consumer:typescript",
     "test:compatibility": "node test/framework/run-tests.mjs test/compatibility",
     "test:consumer:javascript": "node test/fixtures/run-javascript-consumers.mjs",
@@ -63,11 +63,10 @@
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
-    "electron": "^32.0.0",
+    "electron": "^43.4.0",
     "mock-require": "^3.0.3",
     "react": "^18.3.0",
     "react-test-renderer": "^18.3.0",
-    "tsup": "^8.0.0",
     "typescript": "^5.5.0"
   },
   "engines": {

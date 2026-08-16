@@ -14,9 +14,9 @@ import {
   type ThemeMode,
   type ThemeState,
   type ThemeSyncCleanup,
-} from "./types";
+} from "./types.js";
 
-export type { SetupThemeSyncOptions, ThemeSyncCleanup } from "./types";
+export type { SetupThemeSyncOptions, ThemeSyncCleanup } from "./types.js";
 
 let activeCleanup: ThemeSyncCleanup | undefined;
 

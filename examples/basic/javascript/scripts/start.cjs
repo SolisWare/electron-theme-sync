@@ -12,7 +12,7 @@ const electronPath = require("electron");
 const childEnvironment = { ...process.env };
 delete childEnvironment.ELECTRON_RUN_AS_NODE;
 
-const entryPoint = resolve(__dirname, "../dist/electron/main/main.cjs");
+const entryPoint = resolve(__dirname, "../dist/electron/main.cjs");
 const child = spawn(electronPath, [entryPoint], {
   env: childEnvironment,
   stdio: "inherit",

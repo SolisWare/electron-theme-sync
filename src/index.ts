@@ -6,14 +6,14 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import type { ThemeMode, ThemeState } from "./types";
+import type { ThemeMode, ThemeState } from "./types.js";
 import {
   getThemeStoreSnapshot,
   setThemeStoreMode,
   subscribeToThemeStore,
-} from "./renderer-store";
+} from "./renderer-store.js";
 
-export type { ThemeMode, ThemeState } from "./types";
+export type { ThemeMode, ThemeState } from "./types.js";
 
 export interface UseSystemThemeResult extends ThemeState {
   /** Whether the hook has received a state from the main process. */

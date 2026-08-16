@@ -5,7 +5,7 @@
  * See the LICENSE file in the project root directory for details.
  */
 
-import type { ThemeMode, ThemeState, ThemeSyncBridge } from "./types";
+import type { ThemeMode, ThemeState, ThemeSyncBridge } from "./types.js";
 
 export interface ThemeStoreSnapshot extends ThemeState {
   isReady: boolean;

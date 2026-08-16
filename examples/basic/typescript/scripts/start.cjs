@@ -26,5 +26,5 @@ child.on("exit", (code) => {
 });
 
 function resolveEntryPoint() {
-  return require("node:path").resolve(__dirname, "../dist/electron/main/main.cjs");
+  return require("node:path").resolve(__dirname, "../dist/electron/main.cjs");
 }

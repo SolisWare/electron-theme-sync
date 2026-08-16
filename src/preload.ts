@@ -6,7 +6,7 @@
  */
 
 import { contextBridge, ipcRenderer } from "electron";
-import { CHANNELS, type ThemeMode, type ThemeState, type ThemeSyncBridge } from "./types";
+import { CHANNELS, type ThemeMode, type ThemeState, type ThemeSyncBridge } from "./types.js";
 
 /**
  * Call this from your preload script (with contextIsolation enabled, the default
