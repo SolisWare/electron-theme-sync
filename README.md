@@ -114,6 +114,8 @@ All `useSystemTheme()` calls within one renderer share a single store, initial
 IPC request, and main-process subscription. Delayed initialization or mutation
 responses are ignored when a newer broadcast has already arrived, so mounting
 the hook in multiple components cannot move the renderer back to stale state.
+The main process broadcasts only to live renderer contents that have invoked
+the theme bridge; unrelated windows and DevTools are not targeted automatically.
 
 ### Loading and errors
 

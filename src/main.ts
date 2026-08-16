@@ -5,7 +5,7 @@
  * See the LICENSE file in the project root directory for details.
  */
 
-import { ipcMain, nativeTheme, webContents } from "electron";
+import { ipcMain, nativeTheme } from "electron";
 import {
   existsSync,
   mkdirSync,
@@ -119,6 +119,31 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
   let broadcastScheduled = false;
   let getStateHandlerRegistered = false;
   let setModeHandlerRegistered = false;
+  const subscribers = new Set<Electron.WebContents>();
+  const destroyedListeners = new Map<Electron.WebContents, () => void>();
+
+  const removeSubscriber = (subscriber: Electron.WebContents) => {
+    subscribers.delete(subscriber);
+    const destroyedListener = destroyedListeners.get(subscriber);
+    if (destroyedListener) {
+      subscriber.removeListener("destroyed", destroyedListener);
+      destroyedListeners.delete(subscriber);
+    }
+  };
+
+  const registerSubscriber = (subscriber: Electron.WebContents) => {
+    if (subscribers.has(subscriber) || subscriber.isDestroyed()) {
+      return;
+    }
+
+    const handleDestroyed = () => {
+      removeSubscriber(subscriber);
+    };
+
+    subscribers.add(subscriber);
+    destroyedListeners.set(subscriber, handleDestroyed);
+    subscriber.once("destroyed", handleDestroyed);
+  };
 
   const broadcast = () => {
     if (disposed) {
@@ -126,8 +151,19 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
     }
 
     const state = currentState(nativeTheme.themeSource as ThemeMode);
-    for (const wc of webContents.getAllWebContents()) {
-      wc.send(CHANNELS.STATE_CHANGED, state);
+    for (const subscriber of [...subscribers]) {
+      if (subscriber.isDestroyed()) {
+        removeSubscriber(subscriber);
+        continue;
+      }
+
+      try {
+        subscriber.send(CHANNELS.STATE_CHANGED, state);
+      } catch {
+        // A renderer may be destroyed between isDestroyed() and send(). Stop
+        // targeting it instead of allowing one window to break the broadcast.
+        removeSubscriber(subscriber);
+      }
     }
   };
 
@@ -160,6 +196,9 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
     if (setModeHandlerRegistered) {
       ipcMain.removeHandler(CHANNELS.SET_MODE);
     }
+    for (const subscriber of [...subscribers]) {
+      removeSubscriber(subscriber);
+    }
     if (activeController === controller) {
       activeController = undefined;
     }
@@ -170,16 +209,20 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
   nativeTheme.on("updated", scheduleBroadcast);
 
   try {
-    ipcMain.handle(CHANNELS.GET_STATE, () => currentState(nativeTheme.themeSource as ThemeMode));
+    ipcMain.handle(CHANNELS.GET_STATE, (event) => {
+      registerSubscriber(event.sender);
+      return currentState(nativeTheme.themeSource as ThemeMode);
+    });
     getStateHandlerRegistered = true;
 
-    ipcMain.handle(CHANNELS.SET_MODE, (_event, mode: unknown) => {
+    ipcMain.handle(CHANNELS.SET_MODE, (event, mode: unknown) => {
       if (!isThemeMode(mode)) {
         throw new TypeError(
           'electron-theme-sync: invalid theme mode. Expected "system", "light", or "dark".'
         );
       }
 
+      registerSubscriber(event.sender);
       nativeTheme.themeSource = mode;
       writePersistedMode(filePath, mode);
       // Notify even when changing the selected mode does not change the resolved color.

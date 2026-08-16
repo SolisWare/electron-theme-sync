@@ -41,7 +41,7 @@ export function ThemeSwitcher() {
         <h1>Choose your appearance</h1>
         <p className="intro">
           The selection is persisted by Electron's main process and synchronized
-          with every renderer window.
+          with every renderer window using the hook.
         </p>
 
         {!isReady ? (

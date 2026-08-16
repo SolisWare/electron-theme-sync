@@ -27,6 +27,29 @@ export function createElectronMainMock() {
   const sentMessages = [];
   const nativeTheme = new NativeThemeMock();
 
+  class WebContentsMock extends EventEmitter {
+    destroyed = false;
+    throwOnSend = false;
+
+    isDestroyed() {
+      return this.destroyed;
+    }
+
+    send(channel, state) {
+      if (this.throwOnSend) {
+        throw new Error("send failed");
+      }
+      sentMessages.push({ channel, sender: this, state });
+    }
+
+    destroy() {
+      if (!this.destroyed) {
+        this.destroyed = true;
+        this.emit("destroyed");
+      }
+    }
+  }
+
   const ipcMain = {
     handle(channel, handler) {
       if (handlers.has(channel)) {
@@ -39,17 +62,11 @@ export function createElectronMainMock() {
     },
   };
 
-  const webContents = {
-    getAllWebContents() {
-      return [
-        {
-          send(channel, state) {
-            sentMessages.push({ channel, state });
-          },
-        },
-      ];
-    },
+  return {
+    createWebContents: () => new WebContentsMock(),
+    handlers,
+    ipcMain,
+    nativeTheme,
+    sentMessages,
   };
-
-  return { handlers, ipcMain, nativeTheme, sentMessages, webContents };
 }

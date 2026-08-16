@@ -16,7 +16,7 @@ async function startApplication() {
   await app.whenReady();
 
   // Package integration (main): restore the saved mode, register the hook's
-  // IPC handlers, and start broadcasting Electron nativeTheme changes.
+  // IPC handlers, and broadcast nativeTheme changes to renderers using the hook.
   themeSync = setupThemeSync({
     persistPath: app.getPath("userData"),
   });

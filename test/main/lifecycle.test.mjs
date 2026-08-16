@@ -51,9 +51,10 @@ test("persists valid modes and coalesces duplicate broadcasts", async () => {
   await withTemporaryDirectory(async (persistPath) => {
     const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
     electronMock.sentMessages.length = 0;
 
-    const state = setMode({}, "dark");
+    const state = setMode({ sender }, "dark");
     await Promise.resolve();
 
     assert.deepEqual(state, { mode: "dark", isDark: true });
@@ -72,9 +73,10 @@ test("writes custom filenames atomically without leaving temporary files", async
   await withTemporaryDirectory(async (persistPath) => {
     const controller = setupThemeSync({ persistPath, fileName: "appearance.json" });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
 
-    setMode({}, "light");
-    setMode({}, "dark");
+    setMode({ sender }, "light");
+    setMode({ sender }, "dark");
 
     assert.deepEqual(
       JSON.parse(await readFile(join(persistPath, "appearance.json"), "utf8")),
@@ -115,8 +117,9 @@ test("keeps theme changes working when persistence fails", async () => {
     await writeFile(persistPath, "existing file", "utf8");
     const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
 
-    assert.deepEqual(setMode({}, "dark"), { mode: "dark", isDark: true });
+    assert.deepEqual(setMode({ sender }, "dark"), { mode: "dark", isDark: true });
     assert.equal(await readFile(persistPath, "utf8"), "existing file");
 
     controller.dispose();
@@ -128,10 +131,70 @@ test("rejects invalid IPC values before mutation or persistence", async () => {
     electronMock.nativeTheme.themeSource = "system";
     const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
 
-    assert.throws(() => setMode({}, "sepia"), /invalid theme mode/);
+    assert.throws(() => setMode({ sender }, "sepia"), /invalid theme mode/);
     assert.equal(electronMock.nativeTheme.themeSource, "system");
 
+    controller.dispose();
+  });
+});
+
+test("broadcasts only to subscribed live renderer windows", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const controller = setupThemeSync({ persistPath });
+    const getState = electronMock.handlers.get("electron-theme-sync:get-state");
+    const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const firstRenderer = electronMock.createWebContents();
+    const secondRenderer = electronMock.createWebContents();
+    const unrelatedRenderer = electronMock.createWebContents();
+
+    getState({ sender: firstRenderer });
+    getState({ sender: firstRenderer });
+    getState({ sender: secondRenderer });
+    assert.equal(firstRenderer.listenerCount("destroyed"), 1);
+    electronMock.sentMessages.length = 0;
+
+    setMode({ sender: firstRenderer }, "dark");
+    await Promise.resolve();
+
+    assert.deepEqual(
+      electronMock.sentMessages.map((message) => message.sender),
+      [firstRenderer, secondRenderer]
+    );
+    assert.equal(
+      electronMock.sentMessages.some((message) => message.sender === unrelatedRenderer),
+      false
+    );
+
+    secondRenderer.destroy();
+    electronMock.sentMessages.length = 0;
+    electronMock.nativeTheme.emit("updated");
+    await Promise.resolve();
+
+    assert.deepEqual(
+      electronMock.sentMessages.map((message) => message.sender),
+      [firstRenderer]
+    );
+
+    controller.dispose();
+    assert.equal(firstRenderer.listenerCount("destroyed"), 0);
+    assert.equal(secondRenderer.listenerCount("destroyed"), 0);
+  });
+});
+
+test("removes a subscriber when sending to it fails", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const controller = setupThemeSync({ persistPath });
+    const getState = electronMock.handlers.get("electron-theme-sync:get-state");
+    const failingRenderer = electronMock.createWebContents();
+
+    getState({ sender: failingRenderer });
+    failingRenderer.throwOnSend = true;
+    electronMock.nativeTheme.emit("updated");
+    await Promise.resolve();
+
+    assert.equal(failingRenderer.listenerCount("destroyed"), 0);
     controller.dispose();
   });
 });

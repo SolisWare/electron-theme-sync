@@ -17,8 +17,8 @@ async function startApplication(): Promise<void> {
 
   // Package integration (main): setupThemeSync() restores the saved mode,
   // registers the validated IPC handlers used by the hook, listens to
-  // nativeTheme, and broadcasts resolved changes to renderer windows. Set it
-  // up before creating a window so the first hook request can be answered.
+  // nativeTheme, and broadcasts resolved changes to renderers using the hook.
+  // Set it up before creating a window so the first hook request can be answered.
   themeSync = setupThemeSync({
     persistPath: app.getPath("userData"),
   });
