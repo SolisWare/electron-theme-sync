@@ -21,7 +21,10 @@ export interface SetupThemeSyncOptions {
    * A single small JSON file is written here — no dependency on any other store package.
    */
   persistPath: string;
-  /** Override the persisted file's name. Default: "theme-sync.json". */
+  /**
+   * Override the persisted file's name. Directory segments and absolute paths
+   * are rejected. Default: "theme-sync.json".
+   */
   fileName?: string;
 }
 

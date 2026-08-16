@@ -6,8 +6,15 @@
  */
 
 import { ipcMain, nativeTheme, webContents } from "electron";
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import {
   CHANNELS,
   type SetupThemeSyncOptions,
@@ -19,6 +26,7 @@ import {
 export type { SetupThemeSyncOptions, ThemeSyncCleanup } from "./types.js";
 
 let activeCleanup: ThemeSyncCleanup | undefined;
+let temporaryFileSequence = 0;
 
 function isThemeMode(value: unknown): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";
@@ -41,13 +49,43 @@ function readPersistedMode(filePath: string): ThemeMode | null {
   }
 }
 
+function resolvePersistedFilePath(
+  persistPath: string,
+  fileName: unknown = "theme-sync.json"
+): string {
+  if (
+    typeof fileName !== "string" ||
+    fileName.length === 0 ||
+    fileName === "." ||
+    fileName === ".." ||
+    isAbsolute(fileName) ||
+    basename(fileName) !== fileName ||
+    fileName.includes("/") ||
+    fileName.includes("\\")
+  ) {
+    throw new TypeError(
+      "electron-theme-sync: fileName must be a file name without directory segments."
+    );
+  }
+
+  return join(persistPath, fileName);
+}
+
 function writePersistedMode(filePath: string, mode: ThemeMode): void {
+  const temporaryFilePath = `${filePath}.${process.pid}.${temporaryFileSequence++}.tmp`;
+
   try {
     mkdirSync(dirname(filePath), { recursive: true });
-    writeFileSync(filePath, JSON.stringify({ mode }), "utf-8");
+    writeFileSync(temporaryFilePath, JSON.stringify({ mode }), "utf-8");
+    renameSync(temporaryFilePath, filePath);
   } catch {
     // Persistence is a nice-to-have, not a correctness requirement — swallow write errors
     // rather than crashing the main process over a settings file.
+    try {
+      unlinkSync(temporaryFilePath);
+    } catch {
+      // The temporary file may not have been created or may already have been moved.
+    }
   }
 }
 
@@ -69,7 +107,7 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
     );
   }
 
-  const filePath = join(options.persistPath, options.fileName ?? "theme-sync.json");
+  const filePath = resolvePersistedFilePath(options.persistPath, options.fileName);
 
   const persisted = readPersistedMode(filePath);
   if (persisted) {

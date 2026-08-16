@@ -6,7 +6,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -62,6 +62,61 @@ test("persists valid modes and coalesces duplicate broadcasts", async () => {
     );
     assert.equal(electronMock.sentMessages.length, 1);
     assert.deepEqual(electronMock.sentMessages[0].state, state);
+
+    cleanup();
+  });
+});
+
+test("writes custom filenames atomically without leaving temporary files", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const cleanup = setupThemeSync({ persistPath, fileName: "appearance.json" });
+    const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+
+    setMode({}, "light");
+    setMode({}, "dark");
+
+    assert.deepEqual(
+      JSON.parse(await readFile(join(persistPath, "appearance.json"), "utf8")),
+      { mode: "dark" }
+    );
+    assert.deepEqual(await readdir(persistPath), ["appearance.json"]);
+
+    cleanup();
+  });
+});
+
+test("rejects filenames that can escape the persistence directory", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const invalidFileNames = [
+      "",
+      ".",
+      "..",
+      "../theme.json",
+      "nested/theme.json",
+      "nested\\theme.json",
+      join(persistPath, "theme.json"),
+    ];
+
+    for (const fileName of invalidFileNames) {
+      assert.throws(
+        () => setupThemeSync({ persistPath, fileName }),
+        /fileName must be a file name/
+      );
+    }
+
+    assert.equal(electronMock.handlers.size, 0);
+  });
+});
+
+test("keeps theme changes working when persistence fails", async () => {
+  await withTemporaryDirectory(async (directory) => {
+    const persistPath = join(directory, "not-a-directory");
+    await writeFile(persistPath, "existing file", "utf8");
+    const cleanup = setupThemeSync({ persistPath });
+    const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+
+    assert.deepEqual(setMode({}, "dark"), { mode: "dark", isDark: true });
+    assert.equal(await readFile(persistPath, "utf8"), "existing file");
 
     cleanup();
   });
