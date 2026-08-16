@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  compatibility:
-    name: Compatibility / Node.js ${{ matrix.node }}
+  node-compatibility:
+    name: Node.js / ${{ matrix.node }}
     needs: [functionality, integration, typecheck]
     runs-on: ubuntu-latest
     strategy:
@@ -149,7 +149,7 @@ jobs:
 
   javascript-consumers:
     name: JavaScript consumers
-    needs: [compatibility, electron-compatibility, react-compatibility]
+    needs: [node-compatibility, electron-compatibility, react-compatibility]
     runs-on: ubuntu-latest
 
     steps:
@@ -164,7 +164,7 @@ jobs:
 
   typescript-consumer:
     name: TypeScript consumer
-    needs: [compatibility, electron-compatibility, react-compatibility]
+    needs: [node-compatibility, electron-compatibility, react-compatibility]
     runs-on: ubuntu-latest
 
     steps:
