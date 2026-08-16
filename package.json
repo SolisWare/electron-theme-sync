@@ -17,7 +17,20 @@
   },
   "copyright": "Copyright (c) 2026 SolisWare and contributors. All rights reserved. Licensed under the MIT license. See the LICENSE file in the project root directory for details.",
   "license": "MIT",
+  "homepage": "https://github.com/SolisWare/electron-theme-sync",
+  "bugs": {
+    "url": "https://github.com/SolisWare/electron-theme-sync/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SolisWare/electron-theme-sync.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -72,9 +85,5 @@
   },
   "engines": {
     "node": ">=16"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/SolisWare/electron-theme-sync"
   }
 }
