@@ -28,7 +28,13 @@ export interface SetupThemeSyncOptions {
   fileName?: string;
 }
 
-export type ThemeSyncCleanup = () => void;
+export interface ThemeSyncController {
+  /**
+   * Removes the IPC handlers and nativeTheme listener registered during setup.
+   * Safe to call more than once.
+   */
+  dispose: () => void;
+}
 
 /** IPC channel names. Exported so main/preload/renderer can never drift out of sync. */
 export const CHANNELS = {

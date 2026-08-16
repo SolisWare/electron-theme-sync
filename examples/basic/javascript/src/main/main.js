@@ -10,14 +10,14 @@ import { setupThemeSync } from "electron-theme-sync/main";
 import { join } from "node:path";
 
 let mainWindow = null;
-let cleanupThemeSync = null;
+let themeSync = null;
 
 async function startApplication() {
   await app.whenReady();
 
   // Package integration (main): restore the saved mode, register the hook's
   // IPC handlers, and start broadcasting Electron nativeTheme changes.
-  cleanupThemeSync = setupThemeSync({
+  themeSync = setupThemeSync({
     persistPath: app.getPath("userData"),
   });
 
@@ -67,8 +67,8 @@ app.on("window-all-closed", () => {
 
 app.once("before-quit", () => {
   // Remove the package's nativeTheme listener and IPC handlers on shutdown.
-  cleanupThemeSync?.();
-  cleanupThemeSync = null;
+  themeSync?.dispose();
+  themeSync = null;
 });
 
 function handleStartupError(error) {

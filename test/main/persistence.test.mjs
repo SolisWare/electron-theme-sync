@@ -36,17 +36,17 @@ async function withPersistedFile(contents, callback) {
 
 test("restores a valid persisted mode", async () => {
   await withPersistedFile('{"mode":"dark"}', async (persistPath) => {
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
     assert.equal(electronMock.nativeTheme.themeSource, "dark");
-    cleanup();
+    controller.dispose();
   });
 });
 
 test("ignores corrupt persisted JSON", async () => {
   await withPersistedFile("not-json", async (persistPath) => {
     electronMock.nativeTheme.themeSource = "system";
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
     assert.equal(electronMock.nativeTheme.themeSource, "system");
-    cleanup();
+    controller.dispose();
   });
 });

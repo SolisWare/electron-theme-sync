@@ -6,11 +6,11 @@
  */
 
 import { app, BrowserWindow } from "electron";
-import { setupThemeSync, type ThemeSyncCleanup } from "electron-theme-sync/main";
+import { setupThemeSync, type ThemeSyncController } from "electron-theme-sync/main";
 import { join } from "node:path";
 
 let mainWindow: BrowserWindow | null = null;
-let cleanupThemeSync: ThemeSyncCleanup | null = null;
+let themeSync: ThemeSyncController | null = null;
 
 async function startApplication(): Promise<void> {
   await app.whenReady();
@@ -19,7 +19,7 @@ async function startApplication(): Promise<void> {
   // registers the validated IPC handlers used by the hook, listens to
   // nativeTheme, and broadcasts resolved changes to renderer windows. Set it
   // up before creating a window so the first hook request can be answered.
-  cleanupThemeSync = setupThemeSync({
+  themeSync = setupThemeSync({
     persistPath: app.getPath("userData"),
   });
 
@@ -69,8 +69,8 @@ app.on("window-all-closed", () => {
 
 app.once("before-quit", () => {
   // Remove the package's nativeTheme listener and IPC handlers on shutdown.
-  cleanupThemeSync?.();
-  cleanupThemeSync = null;
+  themeSync?.dispose();
+  themeSync = null;
 });
 
 function handleStartupError(error: unknown): void {

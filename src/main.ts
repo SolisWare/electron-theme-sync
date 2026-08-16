@@ -18,14 +18,14 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import {
   CHANNELS,
   type SetupThemeSyncOptions,
+  type ThemeSyncController,
   type ThemeMode,
   type ThemeState,
-  type ThemeSyncCleanup,
 } from "./types.js";
 
-export type { SetupThemeSyncOptions, ThemeSyncCleanup } from "./types.js";
+export type { SetupThemeSyncOptions, ThemeSyncController } from "./types.js";
 
-let activeCleanup: ThemeSyncCleanup | undefined;
+let activeController: ThemeSyncController | undefined;
 let temporaryFileSequence = 0;
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -97,13 +97,14 @@ function currentState(mode: ThemeMode): ThemeState {
  * One-time main-process setup. Call this once, after `app.whenReady()`.
  * Wires nativeTheme, restores the persisted mode, and registers IPC handlers
  * consumed by the preload bridge (see `electron-theme-sync/preload`).
- * Returns a cleanup function that removes every listener and IPC handler it registers.
+ * Returns a controller whose dispose method removes every listener and IPC
+ * handler registered during setup.
  */
-export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup {
-  if (activeCleanup) {
+export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncController {
+  if (activeController) {
     throw new Error(
       "electron-theme-sync: setupThemeSync() has already been called. " +
-        "Call the cleanup function before setting it up again."
+        "Call dispose() on the active controller before setting it up again."
     );
   }
 
@@ -144,7 +145,9 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
     });
   };
 
-  const cleanup: ThemeSyncCleanup = () => {
+  let controller: ThemeSyncController;
+
+  const dispose = () => {
     if (disposed) {
       return;
     }
@@ -157,10 +160,12 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
     if (setModeHandlerRegistered) {
       ipcMain.removeHandler(CHANNELS.SET_MODE);
     }
-    if (activeCleanup === cleanup) {
-      activeCleanup = undefined;
+    if (activeController === controller) {
+      activeController = undefined;
     }
   };
+
+  controller = { dispose };
 
   nativeTheme.on("updated", scheduleBroadcast);
 
@@ -183,10 +188,10 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncCleanup
     });
     setModeHandlerRegistered = true;
   } catch (error) {
-    cleanup();
+    controller.dispose();
     throw error;
   }
 
-  activeCleanup = cleanup;
-  return cleanup;
+  activeController = controller;
+  return controller;
 }

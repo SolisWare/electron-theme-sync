@@ -9,16 +9,16 @@ import { useSystemTheme, type ThemeMode, type ThemeState } from "electron-theme-
 import {
   setupThemeSync,
   type SetupThemeSyncOptions,
-  type ThemeSyncCleanup,
+  type ThemeSyncController,
 } from "electron-theme-sync/main";
 import { exposeThemeSyncBridge } from "electron-theme-sync/preload";
 
 const mode: ThemeMode = "system";
 const state: ThemeState = { mode, isDark: false };
 const options: SetupThemeSyncOptions = { persistPath: "/tmp/theme-test" };
-const cleanup: ThemeSyncCleanup = setupThemeSync(options);
+const controller: ThemeSyncController = setupThemeSync(options);
 
 void state;
-void cleanup;
+void controller;
 void exposeThemeSyncBridge;
 void useSystemTheme;

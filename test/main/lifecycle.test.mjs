@@ -30,16 +30,17 @@ async function withTemporaryDirectory(callback) {
   }
 }
 
-test("registers handlers and removes them with idempotent cleanup", async () => {
+test("registers handlers and removes them with idempotent disposal", async () => {
   await withTemporaryDirectory(async (persistPath) => {
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
 
+    assert.equal(typeof controller.dispose, "function");
     assert.equal(electronMock.handlers.size, 2);
     assert.equal(electronMock.nativeTheme.listenerCount("updated"), 1);
     assert.throws(() => setupThemeSync({ persistPath }), /already been called/);
 
-    cleanup();
-    cleanup();
+    controller.dispose();
+    controller.dispose();
 
     assert.equal(electronMock.handlers.size, 0);
     assert.equal(electronMock.nativeTheme.listenerCount("updated"), 0);
@@ -48,7 +49,7 @@ test("registers handlers and removes them with idempotent cleanup", async () => 
 
 test("persists valid modes and coalesces duplicate broadcasts", async () => {
   await withTemporaryDirectory(async (persistPath) => {
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
     electronMock.sentMessages.length = 0;
 
@@ -63,13 +64,13 @@ test("persists valid modes and coalesces duplicate broadcasts", async () => {
     assert.equal(electronMock.sentMessages.length, 1);
     assert.deepEqual(electronMock.sentMessages[0].state, state);
 
-    cleanup();
+    controller.dispose();
   });
 });
 
 test("writes custom filenames atomically without leaving temporary files", async () => {
   await withTemporaryDirectory(async (persistPath) => {
-    const cleanup = setupThemeSync({ persistPath, fileName: "appearance.json" });
+    const controller = setupThemeSync({ persistPath, fileName: "appearance.json" });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
 
     setMode({}, "light");
@@ -81,7 +82,7 @@ test("writes custom filenames atomically without leaving temporary files", async
     );
     assert.deepEqual(await readdir(persistPath), ["appearance.json"]);
 
-    cleanup();
+    controller.dispose();
   });
 });
 
@@ -112,25 +113,25 @@ test("keeps theme changes working when persistence fails", async () => {
   await withTemporaryDirectory(async (directory) => {
     const persistPath = join(directory, "not-a-directory");
     await writeFile(persistPath, "existing file", "utf8");
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
 
     assert.deepEqual(setMode({}, "dark"), { mode: "dark", isDark: true });
     assert.equal(await readFile(persistPath, "utf8"), "existing file");
 
-    cleanup();
+    controller.dispose();
   });
 });
 
 test("rejects invalid IPC values before mutation or persistence", async () => {
   await withTemporaryDirectory(async (persistPath) => {
     electronMock.nativeTheme.themeSource = "system";
-    const cleanup = setupThemeSync({ persistPath });
+    const controller = setupThemeSync({ persistPath });
     const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
 
     assert.throws(() => setMode({}, "sepia"), /invalid theme mode/);
     assert.equal(electronMock.nativeTheme.themeSource, "system");
 
-    cleanup();
+    controller.dispose();
   });
 });
