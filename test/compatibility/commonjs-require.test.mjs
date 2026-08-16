@@ -11,6 +11,18 @@ import { createRequire } from "node:module";
 import { test } from "../framework/test-framework.mjs";
 
 const require = createRequire(import.meta.url);
+const mockRequire = require("mock-require");
+
+// In plain Node.js, requiring `electron` resolves its desktop executable rather
+// than the runtime APIs. Compatibility tests only need to verify this package's
+// CommonJS entry points, so keep Electron's installer and binary out of scope.
+mockRequire("electron", {
+  contextBridge: {},
+  ipcMain: {},
+  ipcRenderer: {},
+  nativeTheme: {},
+  webContents: {},
+});
 
 test("requires every CommonJS entry point", () => {
   assert.equal(typeof require("electron-theme-sync").useSystemTheme, "function");
