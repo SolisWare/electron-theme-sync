@@ -46,13 +46,14 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
-    "test": "npm run build && npm run test:compatibility && npm run test:main && npm run test:preload && npm run test:renderer && npm run test:consumer:javascript && npm run test:consumer:typescript",
+    "test": "npm run build && npm run test:compatibility && npm run test:main && npm run test:preload && npm run test:renderer && npm run test:integration && npm run test:consumer:javascript && npm run test:consumer:typescript",
     "test:compatibility": "node test/framework/run-tests.mjs test/compatibility",
     "test:consumer:javascript": "node test/fixtures/run-javascript-consumers.mjs",
     "test:consumer:typescript": "tsc --project test/fixtures/typescript-consumer/tsconfig.json",
     "test:main": "node test/framework/run-tests.mjs test/main",
     "test:preload": "node test/framework/run-tests.mjs test/preload",
     "test:renderer": "node test/framework/run-tests.mjs test/renderer",
+    "test:integration": "node test/framework/run-electron-test.mjs",
     "check": "npm run typecheck && npm test",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run check"
