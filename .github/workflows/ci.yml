@@ -100,11 +100,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          # Use the current LTS toolchain to install historical Electron
+          # binaries. Node 26 remains covered by the Node.js matrix.
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Install Electron ${{ matrix.electron }}
         run: npm install --foreground-scripts --no-save --package-lock=false electron@${{ matrix.electron }}
+      - name: Rebuild Electron ${{ matrix.electron }} binary
+        run: npm rebuild --foreground-scripts electron
       - name: Verify Electron ${{ matrix.electron }} binary
         run: node -e "console.log(require('electron'))"
       - run: npm run typecheck
