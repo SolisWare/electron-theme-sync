@@ -105,6 +105,10 @@ jobs:
       - run: npm ci
       - name: Install Electron ${{ matrix.electron }}
         run: npm install --no-save --package-lock=false electron@${{ matrix.electron }}
+      - name: Install Electron ${{ matrix.electron }} binary
+        run: node node_modules/electron/install.js
+      - name: Verify Electron ${{ matrix.electron }} binary
+        run: node -e "console.log(require('electron'))"
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:main
