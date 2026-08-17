@@ -31,6 +31,9 @@
   },
   "type": "module",
   "sideEffects": false,
+  "allowScripts": {
+    "electron": true
+  },
   "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
