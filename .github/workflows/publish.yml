@@ -1,0 +1,50 @@
+# Copyright (c) 2026 SolisWare and contributors.
+#
+# All rights reserved. Licensed under the MIT license.
+# See the LICENSE file in the project root directory for details.
+
+name: Publish electron-theme-sync to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish npm package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      - name: Verify release tag matches package version
+        shell: bash
+        run: |
+          package_version="$(node -p "require('./package.json').version")"
+          expected_tag="v${package_version}"
+          if [[ "$GITHUB_REF_NAME" != "$expected_tag" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $package_version."
+            exit 1
+          fi
+      # npm publish runs prepublishOnly, which builds and validates the exact
+      # tagged source. Xvfb provides a display for the Electron integration test.
+      - run: xvfb-run --auto-servernum npm publish --access public --provenance
+        env:
+          # Required only to bootstrap the first release. After configuring
+          # publish.yml as the package's npm trusted publisher, OIDC is used.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
