@@ -104,11 +104,13 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install Electron ${{ matrix.electron }}
-        run: npm install --ignore-scripts --no-save --package-lock=false electron@${{ matrix.electron }}
+        run: npm install --no-save --package-lock=false electron@${{ matrix.electron }}
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:main
       - run: npm run test:preload
+      - name: Test Electron ${{ matrix.electron }} runtime
+        run: xvfb-run --auto-servernum npm run test:integration
       - run: npm run test:consumer:typescript
 
   react-compatibility:
