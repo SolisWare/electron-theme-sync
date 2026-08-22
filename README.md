@@ -14,7 +14,7 @@ A `useSystemTheme()` React hook synced live with Electron's `nativeTheme`, with 
 ## Install
 
 ```bash
-npm install electron-theme-sync
+npm install @solisware/electron-theme-sync
 ```
 
 `electron` and `react` are peer dependencies.
@@ -29,7 +29,7 @@ and [`examples/basic/typescript`](https://github.com/SolisWare/electron-theme-sy
 
 ```ts
 import { app } from "electron";
-import { setupThemeSync } from "electron-theme-sync/main";
+import { setupThemeSync } from "@solisware/electron-theme-sync/main";
 
 app.whenReady().then(() => {
   const themeSync = setupThemeSync({ persistPath: app.getPath("userData") });
@@ -44,7 +44,7 @@ app.whenReady().then(() => {
 **2. Preload script** — required by `useSystemTheme()` to expose the bridge safely to the renderer:
 
 ```ts
-import { exposeThemeSyncBridge } from "electron-theme-sync/preload";
+import { exposeThemeSyncBridge } from "@solisware/electron-theme-sync/preload";
 
 exposeThemeSyncBridge();
 ```
@@ -92,7 +92,7 @@ integration or exposing Electron's raw `ipcRenderer` to the page.
 **3. Renderer** — use the hook anywhere in your React tree:
 
 ```tsx
-import { useSystemTheme } from "electron-theme-sync";
+import { useSystemTheme } from "@solisware/electron-theme-sync";
 
 function ThemeToggle() {
   const { mode, isReady, error, setMode } = useSystemTheme();
@@ -127,7 +127,7 @@ function App() {
 
 ## API
 
-### `setupThemeSync(options)` — `electron-theme-sync/main`
+### `setupThemeSync(options)` — `@solisware/electron-theme-sync/main`
 
 | Option | Type | Description |
 |---|---|---|
@@ -136,14 +136,14 @@ function App() {
 
 Restores the persisted mode on startup, listens for OS theme changes, and registers the IPC handlers the preload bridge calls. Mode changes are persisted atomically by writing a temporary file in the same directory and renaming it into place. Persistence failures do not crash the main process or prevent the in-memory theme change. The function returns a `ThemeSyncController` with an idempotent `dispose()` method that removes its listeners and handlers. Calling `setupThemeSync()` again before disposing the active controller throws an error.
 
-### `exposeThemeSyncBridge()` — `electron-theme-sync/preload`
+### `exposeThemeSyncBridge()` — `@solisware/electron-theme-sync/preload`
 
 Exposes `window.electronThemeSync` via `contextBridge`. A preload that calls this
 function is required when using `useSystemTheme()`. It may be a dedicated minimal
 preload or part of an existing application preload. Never expose raw
 `ipcRenderer` to the renderer directly.
 
-### `useSystemTheme()` — `electron-theme-sync`
+### `useSystemTheme()` — `@solisware/electron-theme-sync`
 
 Returns `{ mode, isDark, isReady, error, setMode }`:
 

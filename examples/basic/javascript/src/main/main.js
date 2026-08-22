@@ -6,7 +6,7 @@
  */
 
 import { app, BrowserWindow } from "electron";
-import { setupThemeSync } from "electron-theme-sync/main";
+import { setupThemeSync } from "@solisware/electron-theme-sync/main";
 import { join } from "node:path";
 
 let mainWindow = null;

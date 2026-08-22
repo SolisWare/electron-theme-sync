@@ -19,7 +19,7 @@ const mockRequire = require("mock-require");
 const electronMock = createElectronMainMock();
 
 mockRequire("electron", electronMock);
-const { setupThemeSync } = require("electron-theme-sync/main");
+const { setupThemeSync } = require("@solisware/electron-theme-sync/main");
 
 async function withTemporaryDirectory(callback) {
   const directory = await mkdtemp(join(tmpdir(), "electron-theme-sync-test-"));

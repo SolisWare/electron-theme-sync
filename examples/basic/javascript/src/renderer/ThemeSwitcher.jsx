@@ -9,7 +9,7 @@ import React, { useEffect } from "react";
 
 // The renderer hook comes from the package root. Main and preload APIs use
 // their own entry points so process-specific code never leaks into this bundle.
-import { useSystemTheme } from "electron-theme-sync";
+import { useSystemTheme } from "@solisware/electron-theme-sync";
 
 const MODES = [
   { mode: "system", label: "System", description: "Follow the operating system" },

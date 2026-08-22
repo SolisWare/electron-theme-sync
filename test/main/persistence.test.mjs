@@ -19,7 +19,7 @@ const mockRequire = require("mock-require");
 const electronMock = createElectronMainMock();
 
 mockRequire("electron", electronMock);
-const mainEntryPath = require.resolve("electron-theme-sync/main");
+const mainEntryPath = require.resolve("@solisware/electron-theme-sync/main");
 delete require.cache[mainEntryPath];
 const { setupThemeSync } = require(mainEntryPath);
 

@@ -32,7 +32,7 @@ mockRequire("electron", {
   ipcRenderer,
 });
 
-const { exposeThemeSyncBridge } = require("electron-theme-sync/preload");
+const { exposeThemeSyncBridge } = require("@solisware/electron-theme-sync/preload");
 
 test("exposes getState and setMode through narrow IPC calls", async () => {
   exposeThemeSyncBridge();

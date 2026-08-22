@@ -7,6 +7,6 @@
 
 import assert from "node:assert/strict";
 
-import { useSystemTheme } from "electron-theme-sync";
+import { useSystemTheme } from "@solisware/electron-theme-sync";
 
 assert.equal(typeof useSystemTheme, "function");

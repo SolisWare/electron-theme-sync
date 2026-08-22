@@ -35,7 +35,7 @@ function getBridge(): ThemeSyncBridge {
   if (!nextBridge) {
     throw new Error(
       "electron-theme-sync: window.electronThemeSync is undefined. " +
-        "Did you call exposeThemeSyncBridge() from electron-theme-sync/preload in your preload script?"
+        "Did you call exposeThemeSyncBridge() from @solisware/electron-theme-sync/preload in your preload script?"
     );
   }
   return nextBridge;

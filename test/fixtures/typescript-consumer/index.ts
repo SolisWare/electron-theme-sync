@@ -5,13 +5,13 @@
  * See the LICENSE file in the project root directory for details.
  */
 
-import { useSystemTheme, type ThemeMode, type ThemeState } from "electron-theme-sync";
+import { useSystemTheme, type ThemeMode, type ThemeState } from "@solisware/electron-theme-sync";
 import {
   setupThemeSync,
   type SetupThemeSyncOptions,
   type ThemeSyncController,
-} from "electron-theme-sync/main";
-import { exposeThemeSyncBridge } from "electron-theme-sync/preload";
+} from "@solisware/electron-theme-sync/main";
+import { exposeThemeSyncBridge } from "@solisware/electron-theme-sync/preload";
 
 const mode: ThemeMode = "system";
 const state: ThemeState = { mode, isDark: false };

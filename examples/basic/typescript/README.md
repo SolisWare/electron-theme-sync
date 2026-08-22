@@ -8,7 +8,7 @@ See the LICENSE file in the project root directory for details.
 # TypeScript Electron theme switcher
 
 This standalone example is a complete Electron, React, and TypeScript application using all three
-`electron-theme-sync` entry points. It persists a Light, Dark, or System choice,
+`@solisware/electron-theme-sync` entry points. It persists a Light, Dark, or System choice,
 applies the resolved theme to the document, and reports loading and IPC errors.
 
 The example uses Electron 43 and requires Node.js 22.12 or newer. This does not
@@ -59,7 +59,7 @@ In an application consuming the published package, replace the local dependency
 with:
 
 ```bash
-npm install electron-theme-sync react react-dom
+npm install @solisware/electron-theme-sync react react-dom
 ```
 
 ## Security boundary

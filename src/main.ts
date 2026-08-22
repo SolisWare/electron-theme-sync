@@ -96,7 +96,7 @@ function currentState(mode: ThemeMode): ThemeState {
 /**
  * One-time main-process setup. Call this once, after `app.whenReady()`.
  * Wires nativeTheme, restores the persisted mode, and registers IPC handlers
- * consumed by the preload bridge (see `electron-theme-sync/preload`).
+ * consumed by the preload bridge (see `@solisware/electron-theme-sync/preload`).
  * Returns a controller whose dispose method removes every listener and IPC
  * handler registered during setup.
  */

@@ -14,7 +14,7 @@
     "start": "npm run build && node scripts/start.cjs"
   },
   "dependencies": {
-    "electron-theme-sync": "file:../../..",
+    "@solisware/electron-theme-sync": "file:../../..",
     "react": "^18.3.0",
     "react-dom": "^18.3.0"
   },

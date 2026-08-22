@@ -9,7 +9,7 @@ import { useEffect } from "react";
 
 // The renderer imports the React hook from the package's root entry point.
 // Main-process and preload APIs intentionally live in separate entry points.
-import { useSystemTheme, type ThemeMode } from "electron-theme-sync";
+import { useSystemTheme, type ThemeMode } from "@solisware/electron-theme-sync";
 
 const MODES: ReadonlyArray<{ mode: ThemeMode; label: string; description: string }> = [
   { mode: "system", label: "System", description: "Follow the operating system" },

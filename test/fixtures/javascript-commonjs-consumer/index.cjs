@@ -19,9 +19,9 @@ mockRequire("electron", {
   webContents: {},
 });
 
-assert.equal(typeof require("electron-theme-sync").useSystemTheme, "function");
-assert.equal(typeof require("electron-theme-sync/main").setupThemeSync, "function");
+assert.equal(typeof require("@solisware/electron-theme-sync").useSystemTheme, "function");
+assert.equal(typeof require("@solisware/electron-theme-sync/main").setupThemeSync, "function");
 assert.equal(
-  typeof require("electron-theme-sync/preload").exposeThemeSyncBridge,
+  typeof require("@solisware/electron-theme-sync/preload").exposeThemeSyncBridge,
   "function"
 );

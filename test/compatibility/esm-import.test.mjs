@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 
-import * as rendererExports from "electron-theme-sync";
+import * as rendererExports from "@solisware/electron-theme-sync";
 import { test } from "../framework/test-framework.mjs";
 
 test("imports the renderer ESM entry point", () => {
