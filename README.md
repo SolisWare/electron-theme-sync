@@ -5,7 +5,7 @@ All rights reserved. Licensed under the MIT license.
 See the LICENSE file in the project root directory for details.
 -->
 
-# electron-theme-sync
+# @solisware/electron-theme-sync
 
 A `useSystemTheme()` React hook synced live with Electron's `nativeTheme`, with a persisted Light / Dark / System override — the three-way toggle almost every desktop app ships.
 
