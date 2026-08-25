@@ -180,39 +180,10 @@ This package solves **state and sync** — it does not touch your CSS or styling
 
 It also doesn't depend on any other store package — persistence is a single small JSON file it manages itself, though it composes cleanly alongside something like `electron-secure-store` if you're already using one for other settings.
 
-## Testing
+## Contributing
 
-Run the complete release check with:
-
-```bash
-npm run check
-```
-
-Tests are split by runtime boundary:
-
-```text
-test/
-├── compatibility/   ESM and CommonJS package entry points
-├── integration/     Electron main, preload, and renderer process fixture
-├── main/            lifecycle, IPC validation, broadcasts, and persistence
-├── preload/         context bridge calls and subscription cleanup
-├── renderer/        shared hook store, stale responses, and failures
-├── fixtures/        JavaScript and TypeScript consumer projects
-├── framework/       folder-based and Electron integration test runners
-└── utils/           Electron process mocks
-```
-
-Each process suite also has its own npm script, such as `npm run test:main`,
-`npm run test:preload`, or `npm run test:renderer`.
-
-Run the full main/preload/renderer flow in an actual Electron process with:
-
-```bash
-npm run test:integration
-```
-
-The integration test opens a hidden Electron window and therefore requires a
-graphical desktop session. CI runs it in a virtual X display with Xvfb.
+Development setup, commands, test organization, and pull-request guidance are
+documented in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 
