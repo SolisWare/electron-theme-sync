@@ -16,8 +16,8 @@ export default defineConfig({
     target: "node22",
     rollupOptions: {
       input: {
-        main: resolve("src/main/main.js"),
-        preload: resolve("src/preload/preload.js"),
+        main: resolve("src/main/main.cjs"),
+        preload: resolve("src/preload/preload.cjs"),
       },
       external: ["electron", "node:fs", "node:path"],
       output: {

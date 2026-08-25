@@ -7,6 +7,9 @@ See the LICENSE file in the project root directory for details.
 
 # JavaScript Electron theme switcher
 
+The JavaScript Electron entry points are bundled as CommonJS, demonstrating the
+package's CommonJS exports.
+
 This standalone example implements the complete Electron integration in modern
 JavaScript and React JSX. It uses `setupThemeSync()` in main,
 `exposeThemeSyncBridge()` in preload, and `useSystemTheme()` in the renderer.

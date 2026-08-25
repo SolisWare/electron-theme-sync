@@ -5,9 +5,9 @@
  * See the LICENSE file in the project root directory for details.
  */
 
-import { app, BrowserWindow } from "electron";
-import { setupThemeSync } from "@solisware/electron-theme-sync/main";
-import { join } from "node:path";
+const { app, BrowserWindow } = require("electron");
+const { setupThemeSync } = require("@solisware/electron-theme-sync/main");
+const { join } = require("node:path");
 
 let mainWindow = null;
 let themeSync = null;

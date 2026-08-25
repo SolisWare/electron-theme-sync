@@ -7,6 +7,9 @@ See the LICENSE file in the project root directory for details.
 
 # TypeScript Electron theme switcher
 
+The TypeScript main process is bundled as ESM, demonstrating the package's ESM
+exports. Its sandbox-compatible Electron preload is emitted as CommonJS.
+
 This standalone example is a complete Electron, React, and TypeScript application using all three
 `@solisware/electron-theme-sync` entry points. It persists a Light, Dark, or System choice,
 applies the resolved theme to the document, and reports loading and IPC errors.
@@ -18,8 +21,8 @@ change the library's Node.js 16 runtime compatibility.
 
 ```text
 src/
-├── main/main.ts              Electron lifecycle and setupThemeSync()
-├── preload/preload.ts        contextBridge exposure
+├── main/main.mts             ESM Electron lifecycle and setupThemeSync()
+├── preload/preload.cts       CommonJS contextBridge exposure
 └── renderer/
     ├── main.tsx              React entry point
     ├── ThemeSwitcher.tsx     useSystemTheme() and the three-way control

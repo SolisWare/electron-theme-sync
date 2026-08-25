@@ -7,7 +7,10 @@
 
 import { app, BrowserWindow } from "electron";
 import { setupThemeSync, type ThemeSyncController } from "@solisware/electron-theme-sync/main";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
 let mainWindow: BrowserWindow | null = null;
 let themeSync: ThemeSyncController | null = null;
@@ -36,7 +39,7 @@ async function createWindow(): Promise<void> {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: join(__dirname, "preload.cjs"),
+      preload: join(currentDirectory, "preload.cjs"),
     },
   });
 
@@ -48,7 +51,7 @@ async function createWindow(): Promise<void> {
     console.error(`Renderer process exited: ${details.reason}`);
   });
 
-  await mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
+  await mainWindow.loadFile(join(currentDirectory, "../renderer/index.html"));
 
   mainWindow.on("closed", () => {
     mainWindow = null;
