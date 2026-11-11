@@ -10,7 +10,7 @@ See the LICENSE file in the project root directory for details.
 ## Supported versions
 
 Security updates are provided for the latest published version of
-`electron-theme-sync`.
+`@solisware/electron-theme-sync`.
 
 | Version | Supported |
 |---|---|

@@ -1,17 +1,41 @@
-/**
+/*
  * Copyright (c) 2026 SolisWare and contributors.
  *
  * All rights reserved. Licensed under the MIT license.
  * See the LICENSE file in the project root directory for details.
  */
 
+/**
+ * Context-isolated preload integration for exposing the package's narrow theme
+ * bridge to a renderer process.
+ *
+ * @author Michael Polowczuk
+ * @packageDocumentation
+ */
+
 import { contextBridge, ipcRenderer } from "electron";
 import { CHANNELS, type ThemeMode, type ThemeState, type ThemeSyncBridge } from "./types.js";
 
 /**
- * Call this from your preload script (with contextIsolation enabled, the default
- * and recommended setting). Exposes `window.electronThemeSync` for the renderer
- * hook to consume — never expose raw ipcRenderer to the renderer directly.
+ * Exposes the theme synchronization bridge to the renderer.
+ *
+ * Call this once from the window's preload script. With Electron's recommended
+ * `contextIsolation: true` setting, the function uses `contextBridge` to expose
+ * only state retrieval, mode mutation, and state-change subscription. It never
+ * exposes Electron's raw `ipcRenderer` object.
+ *
+ * @example Expose the bridge from a preload entry point.
+ * ```ts
+ * import { exposeThemeSyncBridge } from
+ *   "@solisware/electron-theme-sync/preload";
+ *
+ * exposeThemeSyncBridge();
+ * ```
+ *
+ * @returns Nothing.
+ * @throws `Error` if Electron cannot expose the bridge, including when
+ * the function runs outside a valid preload context or the global key already
+ * exists.
  */
 export function exposeThemeSyncBridge(): void {
   const bridge: ThemeSyncBridge = {

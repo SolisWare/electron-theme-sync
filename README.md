@@ -11,6 +11,33 @@ A `useSystemTheme()` React hook synced live with Electron's `nativeTheme`, with 
 
 `nativeTheme` only exists in the main process, so getting it into a React renderer means hand-wiring IPC, a live subscriber, and persistence across restarts. This package does all three, split cleanly across main / preload / renderer so it works correctly with `contextIsolation` enabled (the default and recommended setting).
 
+## Features
+
+- Keeps every React hook consumer synchronized with Electron's live resolved
+  native theme.
+- Persists a three-way `system`, `light`, or `dark` selection across launches.
+- Uses a narrow context-isolated preload bridge instead of exposing raw
+  Electron IPC to renderer code.
+- Shares one subscription and initial request across all hook instances in a
+  renderer.
+- Rejects invalid renderer-supplied modes and unsafe persistence file names.
+- Handles stale IPC responses, destroyed windows, corrupt persisted data, and
+  cleanup deterministically.
+- Ships TypeScript declarations plus ECMAScript module and CommonJS builds.
+
+## Compatibility
+
+- Node.js 16 and newer
+- Electron 20 and newer
+- React 17 and newer
+- ECMAScript modules and CommonJS
+- Electron renderers using `contextIsolation`
+
+Node.js, Electron, and React compatibility ranges are exercised independently
+in CI. Current Electron development releases can require a newer Node.js
+toolchain to install even though the published library retains its Node.js 16
+runtime baseline.
+
 ## Install
 
 ```bash
@@ -174,17 +201,67 @@ void setMode("dark").catch(() => {
 });
 ```
 
+### Generated API reference
+
+To generate browsable TypeDoc documentation for the renderer, main-process,
+and preload entry points, use Node.js 20 or newer and run:
+
+```bash
+npm run docs
+```
+
+Open `docs/index.html` to browse package-level documentation, exported methods,
+interfaces, properties, parameters, return values, examples, and error
+conditions. The generated directory is intentionally not committed; CI
+rebuilds it and uploads the complete static site as a versioned artifact.
+
 ## Scope
 
 This package solves **state and sync** — it does not touch your CSS or styling. Pair `isDark`/`mode` with `prefers-color-scheme`, a `data-theme` attribute, or your own theming solution to actually change how things look.
 
 It also doesn't depend on any other store package — persistence is a single small JSON file it manages itself, though it composes cleanly alongside something like `electron-secure-store` if you're already using one for other settings.
 
+## Frequently asked questions
+
+### Does this package change my application's CSS?
+
+No. It supplies synchronized theme state. Use `isDark` or `mode` to set a class,
+data attribute, design-system theme, or another styling mechanism.
+
+### Can several windows use the hook?
+
+Yes. Each renderer gets its own preload bridge and shared local store. The main
+process tracks renderers after their first state request and broadcasts changes
+only to those live subscribers.
+
+### What happens if the persisted file is missing or malformed?
+
+Startup falls back to `system`. The package ignores unreadable or invalid
+persisted data rather than preventing the application from launching.
+
+### Can I call `setupThemeSync()` more than once?
+
+Only one controller can be active at a time. Call `dispose()` on the existing
+controller before setting up another one; repeated calls to `dispose()` are
+safe.
+
+### Does this work without a preload script?
+
+The main-process API does, but `useSystemTheme()` does not. The hook requires
+`exposeThemeSyncBridge()` in the window's preload script so it can communicate
+without enabling Node.js integration in the renderer.
+
 ## Contributing
 
 Development setup, commands, test organization, and pull-request guidance are
 documented in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
+## Security
+
+Security policy and private vulnerability-reporting guidance are documented in
+[SECURITY.md](./SECURITY.md).
+
 ## License
 
-MIT © [SolisWare](https://github.com/SolisWare)
+MIT © [SolisWare](https://github.com/SolisWare) and contributors.
+See the [LICENSE](./LICENSE) file in the project root directory for details.

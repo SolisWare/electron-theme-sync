@@ -1,8 +1,16 @@
-/**
+/*
  * Copyright (c) 2026 SolisWare and contributors.
  *
  * All rights reserved. Licensed under the MIT license.
  * See the LICENSE file in the project root directory for details.
+ */
+
+/**
+ * Main-process setup for native-theme synchronization, IPC registration, and
+ * persistent user theme selection.
+ *
+ * @author Michael Polowczuk
+ * @packageDocumentation
  */
 
 import { ipcMain, nativeTheme } from "electron";
@@ -94,11 +102,35 @@ function currentState(mode: ThemeMode): ThemeState {
 }
 
 /**
- * One-time main-process setup. Call this once, after `app.whenReady()`.
- * Wires nativeTheme, restores the persisted mode, and registers IPC handlers
- * consumed by the preload bridge (see `@solisware/electron-theme-sync/preload`).
- * Returns a controller whose dispose method removes every listener and IPC
- * handler registered during setup.
+ * Configures theme synchronization in Electron's main process.
+ *
+ * Call this once after `app.whenReady()`. The function restores a valid
+ * persisted selection, applies it to Electron's `nativeTheme`, registers the
+ * IPC handlers consumed by the preload bridge, and broadcasts subsequent
+ * native-theme changes to renderer processes that have subscribed.
+ *
+ * Persistence uses an atomic temporary-file replacement. Unreadable or
+ * malformed state falls back to the system theme, while persistence write
+ * failures leave the in-memory theme change active.
+ *
+ * @example Configure synchronization during application startup.
+ * ```ts
+ * app.whenReady().then(() => {
+ *   const themeSync = setupThemeSync({
+ *     persistPath: app.getPath("userData")
+ *   });
+ *
+ *   app.once("before-quit", () => themeSync.dispose());
+ * });
+ * ```
+ *
+ * @param options - Persistence configuration for the selected theme mode.
+ * @returns A controller that removes every listener and IPC handler created by
+ * this setup call.
+ * @throws `TypeError` when `fileName` is empty, absolute, or contains a
+ * directory segment.
+ * @throws `Error` when another active controller is already configured,
+ * or when Electron rejects IPC-handler registration.
  */
 export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncController {
   if (activeController) {

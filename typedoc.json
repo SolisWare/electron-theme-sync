@@ -1,0 +1,26 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts", "src/main.ts", "src/preload.ts"],
+  "out": "docs",
+  "tsconfig": "tsconfig.json",
+  "name": "@solisware/electron-theme-sync API",
+  "includeVersion": true,
+  "readme": "none",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeExternals": true,
+  "navigationLinks": {
+    "SolisWare": "https://solisware.com",
+    "GitHub": "https://github.com/SolisWare/electron-theme-sync",
+    "npm": "https://www.npmjs.com/package/@solisware/electron-theme-sync"
+  },
+  "customFooterHtml": "Copyright &copy; 2026 <a href=\"https://solisware.com\">SolisWare</a> and contributors. Licensed under the <a href=\"https://github.com/SolisWare/electron-theme-sync/blob/main/LICENSE\">MIT License</a>.",
+  "useFirstParagraphOfCommentAsSummary": true,
+  "validation": {
+    "invalidLink": true,
+    "notExported": true,
+    "notDocumented": true
+  },
+  "treatWarningsAsErrors": true
+}

@@ -1,6 +1,6 @@
 {
   "name": "@solisware/electron-theme-sync",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A React hook (useSystemTheme) synced to Electron's nativeTheme, with a persisted Light/Dark/System override.",
   "keywords": [
     "electron",
@@ -15,9 +15,14 @@
     "email": "solisware@mail.com",
     "url": "https://solisware.com"
   },
+  "contributors": [
+    {
+      "name": "Michael Polowczuk"
+    }
+  ],
   "copyright": "Copyright (c) 2026 SolisWare and contributors. All rights reserved. Licensed under the MIT license. See the LICENSE file in the project root directory for details.",
   "license": "MIT",
-  "homepage": "https://github.com/SolisWare/electron-theme-sync",
+  "homepage": "https://solisware.com/our-products/npm-packages/electron-theme-sync",
   "bugs": {
     "url": "https://github.com/SolisWare/electron-theme-sync/issues"
   },
@@ -62,6 +67,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
+    "docs": "typedoc --options typedoc.json",
     "test": "npm run build && npm run test:compatibility && npm run test:functionality && npm run test:integration && npm run test:consumer:javascript && npm run test:consumer:typescript",
     "test:compatibility": "node test/framework/run-tests.mjs test/compatibility",
     "test:consumer:javascript": "node test/fixtures/run-javascript-consumers.mjs",
@@ -73,7 +79,7 @@
     "test:integration": "node test/framework/run-electron-test.mjs",
     "check": "npm run typecheck && npm test",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run check"
+    "prepack": "npm run check"
   },
   "peerDependencies": {
     "electron": ">=20.0.0",
@@ -85,9 +91,14 @@
     "mock-require": "^3.0.3",
     "react": "^18.3.0",
     "react-test-renderer": "^18.3.0",
+    "typedoc": "^0.28.20",
     "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1"
   },
   "engines": {
     "node": ">=16"
-  }
+  },
+  "packageManager": "npm@8.11.0"
 }

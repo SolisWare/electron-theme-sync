@@ -1,8 +1,16 @@
-/**
+/*
  * Copyright (c) 2026 SolisWare and contributors.
  *
  * All rights reserved. Licensed under the MIT license.
  * See the LICENSE file in the project root directory for details.
+ */
+
+/**
+ * React renderer API for observing and changing an Electron application's
+ * native theme through the package's main-process and preload integration.
+ *
+ * @author Michael Polowczuk
+ * @packageDocumentation
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -16,11 +24,27 @@ import {
 export type { ThemeMode, ThemeState } from "./types.js";
 
 export interface UseSystemThemeResult extends ThemeState {
-  /** Whether the hook has received a state from the main process. */
+  /**
+   * Whether the hook has received an authoritative state from the main
+   * process. Delay theme-dependent rendering until this becomes `true` when
+   * an initial light-theme fallback would be visible.
+   */
   isReady: boolean;
-  /** The most recent bridge or IPC error, cleared after a successful update. */
+  /**
+   * The most recent preload-bridge or IPC error. A successful authoritative
+   * state update clears this value.
+   */
   error: Error | null;
-  /** Set and persist the user's chosen mode. Rejects if the main process update fails. */
+  /**
+   * Optimistically changes and persists the user's selected theme mode.
+   *
+   * The promise resolves after the renderer reconciles the main process's
+   * authoritative state. If IPC fails, the change is rolled back when safe,
+   * {@link error} is populated, and the promise rejects.
+   *
+   * @param mode - The new user-selected mode.
+   * @returns A promise that resolves when the update has been accepted.
+   */
   setMode: (mode: ThemeMode) => Promise<void>;
 }
 
@@ -30,6 +54,30 @@ export interface UseSystemThemeResult extends ThemeState {
  *
  * `isDark` is always a resolved boolean — even when `mode` is "system" — so you
  * never have to branch on mode yourself to decide what to render.
+ *
+ * All hook instances in the same renderer share one bridge subscription and
+ * one state store. The hook must run in a renderer whose preload called
+ * `exposeThemeSyncBridge()`.
+ *
+ * @example Render a three-way theme selector.
+ * ```tsx
+ * function ThemeSelector() {
+ *   const { mode, isDark, isReady, setMode } = useSystemTheme();
+ *
+ *   if (!isReady) {
+ *     return null;
+ *   }
+ *
+ *   return (
+ *     <button onClick={() => void setMode(isDark ? "light" : "dark")}>
+ *       Current selection: {mode}
+ *     </button>
+ *   );
+ * }
+ * ```
+ *
+ * @returns The current theme state, readiness and error state, and a theme
+ * mutation method.
  */
 export function useSystemTheme(): UseSystemThemeResult {
   const [snapshot, setSnapshot] = useState(getThemeStoreSnapshot);

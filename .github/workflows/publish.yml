@@ -41,7 +41,7 @@ jobs:
             echo "Release tag $GITHUB_REF_NAME does not match package version $package_version."
             exit 1
           fi
-      # npm publish runs prepublishOnly, which builds and validates the exact
+      # npm publish runs prepack, which builds and validates the exact
       # tagged source. Xvfb provides a display for the Electron integration test.
       - run: xvfb-run --auto-servernum npm publish --access public --provenance
         env:
