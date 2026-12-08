@@ -5,7 +5,7 @@
   "tsconfig": "tsconfig.json",
   "name": "@solisware/electron-theme-sync API",
   "includeVersion": true,
-  "readme": "none",
+  "readme": "typedoc-readme.md",
   "excludeInternal": true,
   "excludePrivate": true,
   "excludeProtected": true,
