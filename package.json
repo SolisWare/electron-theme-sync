@@ -86,8 +86,8 @@
     "react": ">=17.0.0"
   },
   "devDependencies": {
-    "@types/react": "^18.3.0",
-    "electron": "^43.4.0",
+    "@types/react": "^18.3.33",
+    "electron": "^43.10.1",
     "mock-require": "^3.0.3",
     "react": "^18.3.0",
     "react-test-renderer": "^18.3.0",
