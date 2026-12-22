@@ -52,7 +52,8 @@ test("subscribes and unsubscribes without exposing ipcRenderer", () => {
   const state = { mode: "light", isDark: false };
 
   ipcRenderer.emit("electron-theme-sync:state-changed", {}, state);
-  unsubscribe();
+  assert.equal(unsubscribe(), undefined);
+  assert.equal(unsubscribe(), undefined);
   ipcRenderer.emit("electron-theme-sync:state-changed", {}, { mode: "dark", isDark: true });
 
   assert.deepEqual(received, [state]);

@@ -15,14 +15,18 @@ async function run() {
       const unsubscribe = window.electronThemeSync.onStateChanged((state) => {
         if (state.mode === "dark") {
           clearTimeout(timeout);
-          unsubscribe();
-          resolve(state);
+          resolve({ state, unsubscribe });
         }
       });
     });
 
     const updated = await window.electronThemeSync.setMode("dark");
-    const broadcast = await broadcastPromise;
+    const { state: broadcast, unsubscribe } = await broadcastPromise;
+    const firstCleanup = unsubscribe();
+    const repeatedCleanup = unsubscribe();
+    if (firstCleanup !== undefined || repeatedCleanup !== undefined) {
+      throw new Error("Theme subscription cleanup must return undefined on every call.");
+    }
     window.integrationTest.complete({ ok: true, initial, updated, broadcast });
   } catch (error) {
     window.integrationTest.complete({

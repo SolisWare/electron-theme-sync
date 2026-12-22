@@ -46,7 +46,9 @@ export function exposeThemeSyncBridge(): void {
     onStateChanged: (callback: (state: ThemeState) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, state: ThemeState) => callback(state);
       ipcRenderer.on(CHANNELS.STATE_CHANGED, listener);
-      return () => ipcRenderer.removeListener(CHANNELS.STATE_CHANGED, listener);
+      return () => {
+        ipcRenderer.removeListener(CHANNELS.STATE_CHANGED, listener);
+      };
     },
   };
 
