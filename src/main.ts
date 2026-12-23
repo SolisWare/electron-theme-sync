@@ -110,9 +110,10 @@ function currentState(mode: ThemeMode): ThemeState {
  * existing handlers remain unchanged. After setup, subscribed renderers
  * receive broadcasts of subsequent native-theme changes.
  *
- * Persistence uses an atomic temporary-file replacement. Unreadable or
- * malformed state falls back to the system theme, while persistence write
- * failures leave the in-memory theme change active.
+ * If the file is missing, unreadable, or contains no valid mode, setup sets
+ * `nativeTheme.themeSource` to `"system"` even if the app previously selected
+ * light or dark. Persistence uses an atomic temporary-file replacement.
+ * Write failures leave the in-memory theme change active.
  *
  * @example Configure synchronization during application startup.
  * ```ts
@@ -258,10 +259,7 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
     setModeHandlerRegistered = true;
 
     // Restore the theme only after both channels are available.
-    const persisted = readPersistedMode(filePath);
-    if (persisted) {
-      nativeTheme.themeSource = persisted;
-    }
+    nativeTheme.themeSource = readPersistedMode(filePath) ?? "system";
     nativeTheme.on("updated", scheduleBroadcast);
   } catch (error) {
     controller.dispose();

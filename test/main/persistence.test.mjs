@@ -23,30 +23,29 @@ const mainEntryPath = require.resolve("@solisware/electron-theme-sync/main");
 delete require.cache[mainEntryPath];
 const { setupThemeSync } = require(mainEntryPath);
 
-async function withPersistedFile(contents, callback) {
-  const persistPath = await mkdtemp(join(tmpdir(), "electron-theme-sync-persist-"));
-  await mkdir(persistPath, { recursive: true });
-  await writeFile(join(persistPath, "theme-sync.json"), contents, "utf8");
-  try {
-    await callback(persistPath);
-  } finally {
-    await rm(persistPath, { recursive: true, force: true });
-  }
+const settings = (contents) => (path) => writeFile(path, contents, "utf8");
+
+for (const [scenario, prepare, expected] of [
+  ["saved dark mode", settings('{"mode":"dark"}'), "dark"],
+  ["saved light mode", settings('{"mode":"light"}'), "light"],
+  ["saved system mode", settings('{"mode":"system"}'), "system"],
+  ["missing file", undefined, "system"],
+  ["directory in place of the settings file", mkdir, "system"],
+  ["malformed JSON", settings("not-json"), "system"],
+  ["missing mode", settings("{}"), "system"],
+  ["invalid mode", settings('{"mode":"sepia"}'), "system"],
+]) {
+  test(`applies ${expected} on startup with ${scenario}`, async () => {
+    const persistPath = await mkdtemp(join(tmpdir(), "electron-theme-sync-persist-"));
+    let controller;
+    try {
+      await prepare?.(join(persistPath, "theme-sync.json"));
+      electronMock.nativeTheme.themeSource = expected === "dark" ? "light" : "dark";
+      controller = setupThemeSync({ persistPath });
+      assert.equal(electronMock.nativeTheme.themeSource, expected);
+    } finally {
+      controller?.dispose();
+      await rm(persistPath, { recursive: true, force: true });
+    }
+  });
 }
-
-test("restores a valid persisted mode", async () => {
-  await withPersistedFile('{"mode":"dark"}', async (persistPath) => {
-    const controller = setupThemeSync({ persistPath });
-    assert.equal(electronMock.nativeTheme.themeSource, "dark");
-    controller.dispose();
-  });
-});
-
-test("ignores corrupt persisted JSON", async () => {
-  await withPersistedFile("not-json", async (persistPath) => {
-    electronMock.nativeTheme.themeSource = "system";
-    const controller = setupThemeSync({ persistPath });
-    assert.equal(electronMock.nativeTheme.themeSource, "system");
-    controller.dispose();
-  });
-});
