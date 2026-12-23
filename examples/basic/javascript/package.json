@@ -7,7 +7,9 @@
   "main": "dist/electron/main.cjs",
   "scripts": {
     "build": "npm run clean && npm run check && npm run build:electron && npm run build:renderer",
-    "build:electron": "vite build --config vite.electron.config.js",
+    "build:electron": "npm run build:electron:main && npm run build:electron:preload",
+    "build:electron:main": "vite build --config vite.electron.config.js --mode main",
+    "build:electron:preload": "vite build --config vite.electron.config.js --mode preload",
     "build:renderer": "vite build",
     "check": "node --check src/main/main.cjs && node --check src/preload/preload.cjs && node --check scripts/clean.cjs && node --check scripts/start.cjs && node --check vite.electron.config.js && node --check vite.config.js",
     "clean": "node scripts/clean.cjs",

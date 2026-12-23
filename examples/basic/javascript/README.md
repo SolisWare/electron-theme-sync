@@ -8,7 +8,10 @@ See the LICENSE file in the project root directory for details.
 # JavaScript Electron theme switcher
 
 The JavaScript Electron entry points are bundled as CommonJS, demonstrating the
-package's CommonJS exports.
+package's CommonJS exports. `npm run build:electron` builds the main process
+first and the preload separately. This keeps local dependencies inside
+`preload.cjs` because Electron's sandboxed preload cannot use `require()` to
+load local files shared with the main process.
 
 This standalone example implements the complete Electron integration in modern
 JavaScript and React JSX. It uses `setupThemeSync()` in main,
