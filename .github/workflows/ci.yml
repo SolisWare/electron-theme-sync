@@ -238,21 +238,27 @@ jobs:
       - name: Install JavaScript example dependencies
         run: npm ci --ignore-scripts --prefix examples/basic/javascript
       - name: Install generated package in JavaScript example
+        working-directory: examples/basic/javascript
         shell: bash
         run: |
           package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
-          npm pkg set "dependencies.electron-theme-sync=file:${package_path}" --prefix examples/basic/javascript
-          npm install --ignore-scripts --package-lock=false --prefix examples/basic/javascript
+          npm pkg set "dependencies.@solisware/electron-theme-sync=file:${package_path}"
+          npm install --ignore-scripts
+          test -d node_modules/@solisware/electron-theme-sync
+          test ! -L node_modules/@solisware/electron-theme-sync
       - name: Build JavaScript example
         run: npm run build --prefix examples/basic/javascript
       - name: Install TypeScript example dependencies
         run: npm ci --ignore-scripts --prefix examples/basic/typescript
       - name: Install generated package in TypeScript example
+        working-directory: examples/basic/typescript
         shell: bash
         run: |
           package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
-          npm pkg set "dependencies.electron-theme-sync=file:${package_path}" --prefix examples/basic/typescript
-          npm install --ignore-scripts --package-lock=false --prefix examples/basic/typescript
+          npm pkg set "dependencies.@solisware/electron-theme-sync=file:${package_path}"
+          npm install --ignore-scripts
+          test -d node_modules/@solisware/electron-theme-sync
+          test ! -L node_modules/@solisware/electron-theme-sync
       - name: Build TypeScript example
         run: npm run build --prefix examples/basic/typescript
       - name: Upload npm package
