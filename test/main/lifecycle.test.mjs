@@ -7,19 +7,16 @@
 
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { test } from "../framework/test-framework.mjs";
+import { loadElectronEntry } from "../utils/load-modules.mjs";
 import { createElectronMainMock } from "../utils/electron-main-mock.mjs";
 
-const require = createRequire(import.meta.url);
-const mockRequire = require("mock-require");
 const electronMock = createElectronMainMock();
 
-mockRequire("electron", electronMock);
-const { setupThemeSync } = require("@solisware/electron-theme-sync/main");
+const { setupThemeSync } = await loadElectronEntry("main", electronMock);
 
 async function withTemporaryDirectory(callback) {
   const directory = await mkdtemp(join(tmpdir(), "electron-theme-sync-test-"));

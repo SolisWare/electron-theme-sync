@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 
+import { useSystemTheme } from "@solisware/electron-theme-sync";
 import { test } from "../framework/test-framework.mjs";
-
-let moduleId = 0;
+import { loadRendererStore } from "../utils/load-modules.mjs";
 
 function deferred() {
   let resolve;
@@ -22,12 +22,6 @@ function deferred() {
     reject = rejectPromise;
   });
   return { promise, reject, resolve };
-}
-
-async function loadFreshHook() {
-  moduleId += 1;
-  const moduleUrl = new URL(`../../dist/index.js?test=${moduleId}`, import.meta.url);
-  return (await import(moduleUrl)).useSystemTheme;
 }
 
 function createBridge(initialRequest = Promise.resolve({ mode: "system", isDark: false })) {
@@ -64,7 +58,6 @@ function createBridge(initialRequest = Promise.resolve({ mode: "system", isDark:
 }
 
 test("shares one bridge subscription across hook instances", async () => {
-  const useSystemTheme = await loadFreshHook();
   const bridgeHarness = createBridge();
   globalThis.window = { electronThemeSync: bridgeHarness.bridge };
   const snapshots = [];
@@ -90,7 +83,6 @@ test("shares one bridge subscription across hook instances", async () => {
 
 test("does not let a delayed initial response overwrite a newer broadcast", async () => {
   const initial = deferred();
-  const useSystemTheme = await loadFreshHook();
   const bridgeHarness = createBridge(initial.promise);
   globalThis.window = { electronThemeSync: bridgeHarness.bridge };
   let latest;
@@ -120,7 +112,6 @@ test("does not let a delayed initial response overwrite a newer broadcast", asyn
 });
 
 test("rolls back optimistic state and exposes setMode failures", async () => {
-  const useSystemTheme = await loadFreshHook();
   const bridgeHarness = createBridge(Promise.resolve({ mode: "light", isDark: false }));
   bridgeHarness.bridge.setMode = async () => {
     throw new Error("IPC failed");
@@ -154,7 +145,7 @@ const dark = { mode: "dark", isDark: true };
 
 function testOrdering(name, run, { delayInitial = false } = {}) {
   test(name, async () => {
-    const store = await import(`../../dist/renderer-store.js?ordering=${++moduleId}`);
+    const store = await loadRendererStore();
     const initial = deferred();
     const writes = [];
     let broadcast;
@@ -305,7 +296,6 @@ testOrdering("a late initial failure cannot replace a newer write error",
   }, { delayInitial: true });
 
 test("remount starts with the fallback and clears the previous theme and error", async () => {
-  const useSystemTheme = await loadFreshHook();
   const first = createBridge(Promise.resolve(dark));
   first.bridge.setMode = async () => {
     throw new Error("old error");
@@ -355,7 +345,7 @@ test("remount starts with the fallback and clears the previous theme and error",
 for (const fails of [false, true]) {
   const outcome = fails ? "failure" : "success";
   test(`ignores late write ${outcome} from a previous subscription`, async () => {
-    const store = await import(`../../dist/renderer-store.js?lifecycle=${++moduleId}`);
+    const store = await loadRendererStore();
     const oldRead = deferred();
     const oldWrite = deferred();
     const first = createBridge(oldRead.promise);
@@ -393,7 +383,7 @@ for (const fails of [false, true]) {
 }
 
 test("keeps the confirmed state and pending write until the last subscriber leaves", async () => {
-  const store = await import(`../../dist/renderer-store.js?lifecycle=${++moduleId}`);
+  const store = await loadRendererStore();
   const first = createBridge(Promise.resolve(light));
   const write = deferred();
   first.bridge.setMode = () => write.promise;

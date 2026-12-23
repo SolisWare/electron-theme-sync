@@ -7,21 +7,16 @@
 
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { test } from "../framework/test-framework.mjs";
+import { loadElectronEntry } from "../utils/load-modules.mjs";
 import { createElectronMainMock } from "../utils/electron-main-mock.mjs";
 
-const require = createRequire(import.meta.url);
-const mockRequire = require("mock-require");
 const electronMock = createElectronMainMock();
 
-mockRequire("electron", electronMock);
-const mainEntryPath = require.resolve("@solisware/electron-theme-sync/main");
-delete require.cache[mainEntryPath];
-const { setupThemeSync } = require(mainEntryPath);
+const { setupThemeSync } = await loadElectronEntry("main", electronMock);
 
 const settings = (contents) => (path) => writeFile(path, contents, "utf8");
 
