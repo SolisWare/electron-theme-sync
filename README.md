@@ -180,27 +180,11 @@ Returns `{ mode, isDark, isReady, error, setMode }`:
 - `error` — the latest bridge or IPC error, or `null`; cleared by a newer successful update
 - `setMode(mode)` — optimistically updates the mode and returns a promise. Each failed call rejects its own promise. If the latest call fails, the hook restores the last confirmed state (or the startup fallback if none has arrived) and sets `error`. On success, it resolves after reconciling the authoritative main-process state
 
-All `useSystemTheme()` calls within one renderer share a single store, initial
-IPC request, and main-process subscription. Delayed initialization or mutation
-responses are ignored when a newer broadcast has already arrived, so mounting
-the hook in multiple components cannot move the renderer back to stale state.
-The main process broadcasts only to live renderer contents that have invoked
-the theme bridge; unrelated windows and DevTools are not targeted automatically.
-
-When the last hook unmounts, the renderer removes its bridge listener and
-clears the cached theme and error. The next mount starts with the fallback
-and `isReady: false` while it requests fresh state. Unmounting does not cancel
-requests already sent to the main process. Their promises still settle for
-the original callers, but their responses cannot overwrite the new subscription's
-state. The fresh state can reflect a change the main process applied meanwhile.
-
-If you select Dark and then Light before either request finishes, the hook
-keeps Light selected while the second request is pending, unless a broadcast
-arrives. If both requests fail, the hook restores the last confirmed theme.
-If Dark succeeds and Light fails, the hook settles on Dark and retains the
-Light request’s error, even if the Dark response arrives last. A delayed
-initial state can also supply the rollback state without replacing a pending
-selection.
+All `useSystemTheme()` instances within a renderer share a single store, initial
+IPC request, and bridge subscription. The hook reconciles concurrent theme
+changes against the last confirmed state and ignores stale responses. When
+the last hook unmounts, the store resets and requests fresh state on the
+next mount.
 
 ### Loading and errors
 
