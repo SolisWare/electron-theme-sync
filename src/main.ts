@@ -104,10 +104,11 @@ function currentState(mode: ThemeMode): ThemeState {
 /**
  * Configures theme synchronization in Electron's main process.
  *
- * Call this once after `app.whenReady()`. The function restores a valid
- * persisted selection, applies it to Electron's `nativeTheme`, registers the
- * IPC handlers consumed by the preload bridge, and broadcasts subsequent
- * native-theme changes to renderer processes that have subscribed.
+ * Call this once after `app.whenReady()`. The function registers both IPC
+ * handlers for the preload bridge before applying a valid persisted selection
+ * to Electron's `nativeTheme`. If registration fails, the current theme and
+ * existing handlers remain unchanged. After setup, subscribed renderers
+ * receive broadcasts of subsequent native-theme changes.
  *
  * Persistence uses an atomic temporary-file replacement. Unreadable or
  * malformed state falls back to the system theme, while persistence write
@@ -141,11 +142,6 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
   }
 
   const filePath = resolvePersistedFilePath(options.persistPath, options.fileName);
-
-  const persisted = readPersistedMode(filePath);
-  if (persisted) {
-    nativeTheme.themeSource = persisted;
-  }
 
   let disposed = false;
   let broadcastScheduled = false;
@@ -238,8 +234,6 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
 
   controller = { dispose };
 
-  nativeTheme.on("updated", scheduleBroadcast);
-
   try {
     ipcMain.handle(CHANNELS.GET_STATE, (event) => {
       registerSubscriber(event.sender);
@@ -262,6 +256,13 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
       return currentState(mode);
     });
     setModeHandlerRegistered = true;
+
+    // Restore the theme only after both channels are available.
+    const persisted = readPersistedMode(filePath);
+    if (persisted) {
+      nativeTheme.themeSource = persisted;
+    }
+    nativeTheme.on("updated", scheduleBroadcast);
   } catch (error) {
     controller.dispose();
     throw error;

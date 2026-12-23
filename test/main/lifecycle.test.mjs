@@ -47,6 +47,36 @@ test("registers handlers and removes them with idempotent disposal", async () =>
   });
 });
 
+for (const channel of ["electron-theme-sync:get-state", "electron-theme-sync:set-mode"]) {
+  test(`preserves the theme and handler when ${channel} is taken`, async () => {
+    await withTemporaryDirectory(async (persistPath) => {
+      await writeFile(join(persistPath, "theme-sync.json"), '{"mode":"dark"}');
+      const { nativeTheme, ipcMain, handlers } = electronMock;
+      nativeTheme.themeSource = "light";
+      const existingHandler = () => {};
+      ipcMain.handle(channel, existingHandler);
+      try {
+        assert.throws(() => setupThemeSync({ persistPath }), /already registered/);
+        assert.equal(handlers.size, 1);
+        assert.equal(handlers.get(channel), existingHandler);
+        assert.equal(nativeTheme.listenerCount("updated"), 0);
+        assert.equal(nativeTheme.themeSource, "light");
+      } finally {
+        ipcMain.removeHandler(channel);
+      }
+
+      const controller = setupThemeSync({ persistPath });
+      try {
+        assert.equal(handlers.size, 2);
+        assert.equal(nativeTheme.listenerCount("updated"), 1);
+        assert.equal(nativeTheme.themeSource, "dark");
+      } finally {
+        controller.dispose();
+      }
+    });
+  });
+}
+
 test("persists valid modes and coalesces duplicate broadcasts", async () => {
   await withTemporaryDirectory(async (persistPath) => {
     const controller = setupThemeSync({ persistPath });
