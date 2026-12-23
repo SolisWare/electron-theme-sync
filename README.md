@@ -187,6 +187,13 @@ the hook in multiple components cannot move the renderer back to stale state.
 The main process broadcasts only to live renderer contents that have invoked
 the theme bridge; unrelated windows and DevTools are not targeted automatically.
 
+When the last hook unmounts, the renderer removes its bridge listener and
+clears the cached theme and error. The next mount starts with the fallback
+and `isReady: false` while it requests fresh state. Unmounting does not cancel
+requests already sent to the main process. Their promises still settle for
+the original callers, but their responses cannot overwrite the new subscription's
+state. The fresh state can reflect a change the main process applied meanwhile.
+
 If you select Dark and then Light before either request finishes, the hook
 keeps Light selected while the second request is pending, unless a broadcast
 arrives. If both requests fail, the hook restores the last confirmed theme.

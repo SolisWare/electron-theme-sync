@@ -14,13 +14,13 @@ export interface ThemeStoreSnapshot extends ThemeState {
 
 type StoreListener = () => void;
 
-const FALLBACK_STATE: ThemeState = { mode: "system", isDark: false };
-
-let snapshot: ThemeStoreSnapshot = {
-  ...FALLBACK_STATE,
+const INITIAL_SNAPSHOT: ThemeStoreSnapshot = {
+  mode: "system",
+  isDark: false,
   isReady: false,
   error: null,
 };
+let snapshot = INITIAL_SNAPSHOT;
 let bridge: ThemeSyncBridge | undefined;
 let unsubscribeFromBridge: (() => void) | undefined;
 let subscriberCount = 0;
@@ -116,9 +116,18 @@ function startBridgeSubscription(): void {
 
 function stopBridgeSubscription(): void {
   generation += 1;
-  unsubscribeFromBridge?.();
+  // Keep revisions monotonic so outstanding writes cannot confirm or roll
+  // back state in a later subscription. Their callers still get the result.
+  confirmedRevision = revision;
+  latestWriteRevision = 0;
+  pendingMode = undefined;
+  confirmed = INITIAL_SNAPSHOT;
+  snapshot = INITIAL_SNAPSHOT;
+
+  const unsubscribe = unsubscribeFromBridge;
   unsubscribeFromBridge = undefined;
   bridge = undefined;
+  unsubscribe?.();
 }
 
 export function getThemeStoreSnapshot(): ThemeStoreSnapshot {

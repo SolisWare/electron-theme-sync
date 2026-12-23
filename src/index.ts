@@ -63,7 +63,12 @@ export interface UseSystemThemeResult extends ThemeState {
  * never have to branch on mode yourself to decide what to render.
  *
  * All hook instances in the same renderer share one bridge subscription and
- * one state store. The hook must run in a renderer whose preload called
+ * one state store. When the last hook unmounts, the store clears its cached
+ * state and error. The next mount starts with `isReady: false` and requests
+ * fresh state. Pending `setMode()` promises still settle for their callers,
+ * but their responses cannot update the new subscription.
+ *
+ * The hook must run in a renderer whose preload called
  * `exposeThemeSyncBridge()`.
  *
  * @example Render a three-way theme selector.

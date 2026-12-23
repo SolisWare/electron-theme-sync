@@ -303,3 +303,115 @@ testOrdering("a late initial failure cannot replace a newer write error",
     assert.equal(snapshot().isReady, false);
     assert.match(snapshot().error.message, /write failed/);
   }, { delayInitial: true });
+
+test("remount starts with the fallback and clears the previous theme and error", async () => {
+  const useSystemTheme = await loadFreshHook();
+  const first = createBridge(Promise.resolve(dark));
+  first.bridge.setMode = async () => {
+    throw new Error("old error");
+  };
+  const initial = deferred();
+  const second = createBridge(initial.promise);
+  const previousWindow = globalThis.window;
+  const snapshots = [];
+
+  function Consumer() {
+    snapshots.push(useSystemTheme());
+    return null;
+  }
+
+  let renderer;
+  try {
+    globalThis.window = { electronThemeSync: first.bridge };
+    await act(async () => {
+      renderer = TestRenderer.create(React.createElement(Consumer));
+    });
+    await act(async () => {
+      await assert.rejects(snapshots.at(-1).setMode("light"), /old error/);
+    });
+    assert.equal(snapshots.at(-1).mode, "dark");
+    assert.match(snapshots.at(-1).error.message, /old error/);
+    act(() => renderer.unmount());
+
+    snapshots.length = 0;
+    globalThis.window = { electronThemeSync: second.bridge };
+    act(() => {
+      renderer = TestRenderer.create(React.createElement(Consumer));
+    });
+    const { setMode, ...firstRender } = snapshots[0];
+    assert.deepEqual(firstRender, { ...system, isReady: false, error: null });
+    await act(async () => {
+      initial.resolve(light);
+      await initial.promise;
+    });
+    assert.equal(snapshots.at(-1).isReady, true);
+    assert.equal(snapshots.at(-1).mode, "light");
+  } finally {
+    act(() => renderer.unmount());
+    globalThis.window = previousWindow;
+  }
+});
+
+for (const fails of [false, true]) {
+  const outcome = fails ? "failure" : "success";
+  test(`ignores late write ${outcome} from a previous subscription`, async () => {
+    const store = await import(`../../dist/renderer-store.js?lifecycle=${++moduleId}`);
+    const oldRead = deferred();
+    const oldWrite = deferred();
+    const first = createBridge(oldRead.promise);
+    first.bridge.setMode = () => oldWrite.promise;
+    const initial = deferred();
+    const second = createBridge(initial.promise);
+    const previousWindow = globalThis.window;
+    globalThis.window = { electronThemeSync: first.bridge };
+    const unsubscribe = store.subscribeToThemeStore(() => {});
+    const change = store.setThemeStoreMode("dark");
+    unsubscribe();
+
+    globalThis.window = { electronThemeSync: second.bridge };
+    const cleanup = store.subscribeToThemeStore(() => {});
+    try {
+      first.emit(dark);
+      oldRead.resolve(dark);
+      await oldRead.promise;
+      if (fails) {
+        oldWrite.reject(new Error("old failure"));
+        await assert.rejects(change, /old failure/);
+      } else {
+        oldWrite.resolve(dark);
+        await change;
+      }
+      assert.deepEqual(store.getThemeStoreSnapshot(), { ...system, isReady: false, error: null });
+      initial.resolve(light);
+      await initial.promise;
+      assert.deepEqual(store.getThemeStoreSnapshot(), { ...light, isReady: true, error: null });
+    } finally {
+      cleanup();
+      globalThis.window = previousWindow;
+    }
+  });
+}
+
+test("keeps the confirmed state and pending write until the last subscriber leaves", async () => {
+  const store = await import(`../../dist/renderer-store.js?lifecycle=${++moduleId}`);
+  const first = createBridge(Promise.resolve(light));
+  const write = deferred();
+  first.bridge.setMode = () => write.promise;
+  const previousWindow = globalThis.window;
+  globalThis.window = { electronThemeSync: first.bridge };
+  const unsubscribe = store.subscribeToThemeStore(() => {});
+  const cleanup = store.subscribeToThemeStore(() => {});
+  try {
+    await Promise.resolve();
+    const change = store.setThemeStoreMode("dark");
+    unsubscribe();
+    assert.equal(first.unsubscriptionCount, 0);
+    assert.equal(store.getThemeStoreSnapshot().mode, "dark");
+    write.reject(new Error("failed"));
+    await assert.rejects(change, /failed/);
+    assert.equal(store.getThemeStoreSnapshot().mode, "light");
+  } finally {
+    cleanup();
+    globalThis.window = previousWindow;
+  }
+});
