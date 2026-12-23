@@ -76,6 +76,7 @@
     "test:main": "node test/framework/run-tests.mjs test/main",
     "test:preload": "node test/framework/run-tests.mjs test/preload",
     "test:renderer": "node test/framework/run-tests.mjs test/renderer",
+    "test:examples": "node test/framework/run-example-tests.mjs",
     "test:integration": "node test/framework/run-electron-test.mjs",
     "check": "npm run typecheck && npm test",
     "typecheck": "tsc --noEmit",

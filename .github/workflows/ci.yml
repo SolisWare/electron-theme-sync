@@ -214,7 +214,8 @@ jobs:
     needs:
       - javascript-consumers
       - typescript-consumer
-    runs-on: ubuntu-latest
+    # Exercise the packaged examples with the OS sandbox enabled.
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -228,10 +229,10 @@ jobs:
         id: artifact
         shell: bash
         run: |
-          package_version="$(node -p "require('./package.json').version")"
+          package_version="$(node -p "require('./package.json').version" | tr -d '\r')"
           artifact_name="solisware-electron-theme-sync-v${package_version}-b${GITHUB_RUN_NUMBER}"
           mkdir -p artifacts
-          packed_filename="$(npm pack --silent --ignore-scripts --pack-destination artifacts | tail -n 1)"
+          packed_filename="$(npm pack --silent --ignore-scripts --pack-destination artifacts | tail -n 1 | tr -d '\r')"
           mv "artifacts/${packed_filename}" "artifacts/${artifact_name}.tgz"
           echo "name=${artifact_name}" >> "$GITHUB_OUTPUT"
           echo "path=artifacts/${artifact_name}.tgz" >> "$GITHUB_OUTPUT"
@@ -241,7 +242,7 @@ jobs:
         working-directory: examples/basic/javascript
         shell: bash
         run: |
-          package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
+          package_path="../../../${{ steps.artifact.outputs.path }}"
           npm pkg set "dependencies.@solisware/electron-theme-sync=file:${package_path}"
           npm install --ignore-scripts
           test -d node_modules/@solisware/electron-theme-sync
@@ -254,13 +255,15 @@ jobs:
         working-directory: examples/basic/typescript
         shell: bash
         run: |
-          package_path="$GITHUB_WORKSPACE/${{ steps.artifact.outputs.path }}"
+          package_path="../../../${{ steps.artifact.outputs.path }}"
           npm pkg set "dependencies.@solisware/electron-theme-sync=file:${package_path}"
           npm install --ignore-scripts
           test -d node_modules/@solisware/electron-theme-sync
           test ! -L node_modules/@solisware/electron-theme-sync
       - name: Build TypeScript example
         run: npm run build --prefix examples/basic/typescript
+      - name: Test sandboxed examples against the generated package
+        run: npm run test:examples
       - name: Upload npm package
         uses: actions/upload-artifact@v4
         with:
