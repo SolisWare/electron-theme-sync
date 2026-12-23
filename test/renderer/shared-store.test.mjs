@@ -147,3 +147,159 @@ test("rolls back optimistic state and exposes setMode failures", async () => {
     renderer.unmount();
   });
 });
+
+const system = { mode: "system", isDark: false };
+const light = { mode: "light", isDark: false };
+const dark = { mode: "dark", isDark: true };
+
+function testOrdering(name, run, { delayInitial = false } = {}) {
+  test(name, async () => {
+    const store = await import(`../../dist/renderer-store.js?ordering=${++moduleId}`);
+    const initial = deferred();
+    const writes = [];
+    let broadcast;
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+      electronThemeSync: {
+        getState: () => initial.promise,
+        setMode() {
+          const write = deferred();
+          writes.push(write);
+          return write.promise;
+        },
+        onStateChanged(listener) {
+          broadcast = listener;
+          return () => {};
+        },
+      },
+    };
+    const unsubscribe = store.subscribeToThemeStore(() => {});
+    try {
+      if (!delayInitial) {
+        initial.resolve(system);
+        await initial.promise;
+      }
+      await run({
+        initial, writes, broadcast,
+        setMode: store.setThemeStoreMode,
+        snapshot: store.getThemeStoreSnapshot,
+      });
+    } finally {
+      unsubscribe();
+      globalThis.window = previousWindow;
+    }
+  });
+}
+
+testOrdering("two rejected writes restore the confirmed theme", async ({ setMode, writes, snapshot }) => {
+  const first = setMode("dark");
+  const second = setMode("light");
+  writes[0].reject(new Error("first"));
+  await assert.rejects(first, /first/);
+  assert.equal(snapshot().mode, "light");
+  assert.equal(snapshot().error, null);
+  writes[1].reject(new Error("second"));
+  await assert.rejects(second, /second/);
+  assert.equal(snapshot().mode, "system");
+  assert.match(snapshot().error.message, /second/);
+});
+
+for (const failureFirst of [false, true]) {
+  const order = failureFirst ? "after" : "before";
+  testOrdering(`earlier success arriving ${order} the latest failure supplies rollback state`,
+    async ({ setMode, writes, snapshot }) => {
+      const first = setMode("dark");
+      const second = setMode("light");
+      const failSecond = async () => {
+        writes[1].reject(new Error("second"));
+        await assert.rejects(second, /second/);
+      };
+      if (failureFirst) {
+        await failSecond();
+        assert.equal(snapshot().mode, "system");
+      }
+      writes[0].resolve(dark);
+      await first;
+      if (!failureFirst) {
+        assert.equal(snapshot().mode, "light");
+        await failSecond();
+      }
+      assert.equal(snapshot().mode, "dark");
+      assert.equal(snapshot().isDark, true);
+      assert.match(snapshot().error.message, /second/);
+    });
+}
+
+for (const rejectFirst of [true, false]) {
+  const outcome = rejectFirst ? "failure" : "success";
+  testOrdering(`late ${outcome} cannot override a newer success`, async ({ setMode, writes, snapshot }) => {
+    const first = setMode("dark");
+    const second = setMode("light");
+    writes[1].resolve(light);
+    await second;
+    if (rejectFirst) {
+      writes[0].reject(new Error("first"));
+      await assert.rejects(first, /first/);
+    } else {
+      writes[0].resolve(dark);
+      await first;
+    }
+    assert.deepEqual(snapshot(), { ...light, isReady: true, error: null });
+  });
+}
+
+for (const fail of [false, true]) {
+  const outcome = fail ? "failure" : "success";
+  testOrdering(`initial read preserves an optimistic selection until write ${outcome}`,
+    async ({ initial, setMode, writes, snapshot }) => {
+      const change = setMode("dark");
+      initial.resolve(light);
+      await initial.promise;
+      assert.equal(snapshot().mode, "dark");
+      assert.equal(snapshot().isReady, true);
+      if (fail) {
+        writes[0].reject(new Error("failed"));
+        await assert.rejects(change, /failed/);
+        assert.equal(snapshot().mode, "light");
+        assert.match(snapshot().error.message, /failed/);
+      } else {
+        writes[0].resolve(dark);
+        await change;
+        assert.deepEqual(snapshot(), { ...dark, isReady: true, error: null });
+      }
+    }, { delayInitial: true });
+}
+
+testOrdering("a delayed initial read cannot replace a confirmed write",
+  async ({ initial, setMode, writes, snapshot }) => {
+    const change = setMode("dark");
+    writes[0].resolve(dark);
+    await change;
+    initial.resolve(light);
+    await initial.promise;
+    assert.deepEqual(snapshot(), { ...dark, isReady: true, error: null });
+  }, { delayInitial: true });
+
+testOrdering("a broadcast supersedes pending responses and supplies rollback state",
+  async ({ setMode, writes, snapshot, broadcast }) => {
+    const first = setMode("dark");
+    const second = setMode("system");
+    broadcast(light);
+    writes[0].resolve(dark);
+    await first;
+    writes[1].reject(new Error("failed"));
+    await assert.rejects(second, /failed/);
+    assert.equal(snapshot().mode, "light");
+    assert.match(snapshot().error.message, /failed/);
+  });
+
+testOrdering("a late initial failure cannot replace a newer write error",
+  async ({ initial, setMode, writes, snapshot }) => {
+    const change = setMode("dark");
+    writes[0].reject(new Error("write failed"));
+    await assert.rejects(change, /write failed/);
+    initial.reject(new Error("read failed"));
+    await assert.rejects(initial.promise, /read failed/);
+    assert.equal(snapshot().isReady, false);
+    assert.match(snapshot().error.message, /write failed/);
+  }, { delayInitial: true });

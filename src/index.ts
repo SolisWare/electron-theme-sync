@@ -31,16 +31,23 @@ export interface UseSystemThemeResult extends ThemeState {
    */
   isReady: boolean;
   /**
-   * The most recent preload-bridge or IPC error. A successful authoritative
-   * state update clears this value.
+   * The most recent relevant preload-bridge or IPC error. A newer successful
+   * state update clears this value. Late responses to older requests cannot
+   * clear a newer failure.
    */
   error: Error | null;
   /**
    * Optimistically changes and persists the user's selected theme mode.
    *
    * The promise resolves after the renderer reconciles the main process's
-   * authoritative state. If IPC fails, the change is rolled back when safe,
-   * {@link error} is populated, and the promise rejects.
+   * authoritative state. Each failed call rejects its own promise. If the
+   * latest call fails, the hook restores the last confirmed state and sets
+   * {@link error}. Until the first confirmation, it uses the startup fallback.
+   *
+   * When calls overlap, an earlier success can supply the rollback state
+   * without replacing a newer pending selection. The initial state request
+   * follows the same rule. A broadcast takes precedence over responses to
+   * requests that started before it arrived.
    *
    * @param mode - The new user-selected mode.
    * @returns A promise that resolves when the update has been accepted.

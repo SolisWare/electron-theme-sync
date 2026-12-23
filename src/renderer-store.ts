@@ -25,8 +25,12 @@ let bridge: ThemeSyncBridge | undefined;
 let unsubscribeFromBridge: (() => void) | undefined;
 let subscriberCount = 0;
 let generation = 0;
-let authoritativeRevision = 0;
-let modeRequestId = 0;
+// Order reads and writes when issued, and broadcasts when received.
+let revision = 0;
+let confirmedRevision = 0;
+let latestWriteRevision = 0;
+let confirmed = snapshot;
+let pendingMode: ThemeMode | undefined;
 
 const listeners = new Set<StoreListener>();
 
@@ -56,9 +60,25 @@ function updateSnapshot(next: ThemeStoreSnapshot): void {
   emit();
 }
 
-function applyAuthoritativeState(next: ThemeState): void {
-  authoritativeRevision += 1;
-  updateSnapshot({ ...next, isReady: true, error: null });
+function confirmState(next: ThemeState, sourceRevision: number): void {
+  if (sourceRevision <= confirmedRevision) {
+    return;
+  }
+
+  confirmedRevision = sourceRevision;
+  confirmed = { ...next, isReady: true, error: null };
+
+  // An older read or write can improve the rollback state without replacing
+  // a newer optimistic selection or clearing a newer write failure.
+  if (sourceRevision < latestWriteRevision) {
+    updateSnapshot({
+      ...confirmed,
+      mode: pendingMode ?? confirmed.mode,
+      error: snapshot.error,
+    });
+  } else {
+    updateSnapshot(confirmed);
+  }
 }
 
 function startBridgeSubscription(): void {
@@ -72,25 +92,19 @@ function startBridgeSubscription(): void {
     // from replacing that newer state.
     unsubscribeFromBridge = bridge.onStateChanged((next) => {
       if (currentGeneration === generation) {
-        applyAuthoritativeState(next);
+        confirmState(next, ++revision);
       }
     });
 
-    const initialRevision = authoritativeRevision;
+    const initialRevision = ++revision;
     void bridge.getState().then(
       (initial) => {
-        if (
-          currentGeneration === generation &&
-          initialRevision === authoritativeRevision
-        ) {
-          applyAuthoritativeState(initial);
+        if (currentGeneration === generation) {
+          confirmState(initial, initialRevision);
         }
       },
       (value: unknown) => {
-        if (
-          currentGeneration === generation &&
-          initialRevision === authoritativeRevision
-        ) {
+        if (currentGeneration === generation && initialRevision === revision) {
           updateSnapshot({ ...snapshot, error: toError(value) });
         }
       }
@@ -136,31 +150,22 @@ export function subscribeToThemeStore(listener: StoreListener): () => void {
 }
 
 export async function setThemeStoreMode(mode: ThemeMode): Promise<void> {
-  const previous = snapshot;
-  const requestId = ++modeRequestId;
-  const requestRevision = authoritativeRevision;
-
-  updateSnapshot({ ...previous, mode, error: null });
+  const requestRevision = ++revision;
+  latestWriteRevision = requestRevision;
+  pendingMode = mode;
+  updateSnapshot({ ...snapshot, mode, error: null });
 
   try {
     const next = await (bridge ?? getBridge()).setMode(mode);
-    if (requestId !== modeRequestId) {
-      return;
+    if (requestRevision === latestWriteRevision) {
+      pendingMode = undefined;
     }
-
-    // A broadcast received after this request began is at least as current as
-    // its response, so never replace that broadcast with the response payload.
-    if (requestRevision === authoritativeRevision) {
-      applyAuthoritativeState(next);
-    }
+    confirmState(next, requestRevision);
   } catch (value) {
     const nextError = toError(value);
-    if (requestId === modeRequestId) {
-      const state =
-        requestRevision === authoritativeRevision
-          ? { mode: previous.mode, isDark: previous.isDark }
-          : { mode: snapshot.mode, isDark: snapshot.isDark };
-      updateSnapshot({ ...state, isReady: snapshot.isReady, error: nextError });
+    if (requestRevision === latestWriteRevision) {
+      pendingMode = undefined;
+      updateSnapshot({ ...confirmed, error: nextError });
     }
     throw nextError;
   }

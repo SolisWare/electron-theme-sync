@@ -177,8 +177,8 @@ Returns `{ mode, isDark, isReady, error, setMode }`:
 - `mode` — `"system" | "light" | "dark"`, the user's chosen setting
 - `isDark` — live resolved boolean, updates instantly on OS theme change when `mode` is `"system"`
 - `isReady` — `true` after the hook receives its first state from the main process
-- `error` — the latest bridge or IPC error, or `null`; cleared by a successful update
-- `setMode(mode)` — optimistically updates the mode and returns a promise. On failure, it restores the previous state, sets `error`, and rejects. On success, it resolves after reconciling the authoritative main-process state
+- `error` — the latest bridge or IPC error, or `null`; cleared by a newer successful update
+- `setMode(mode)` — optimistically updates the mode and returns a promise. Each failed call rejects its own promise. If the latest call fails, the hook restores the last confirmed state (or the startup fallback if none has arrived) and sets `error`. On success, it resolves after reconciling the authoritative main-process state
 
 All `useSystemTheme()` calls within one renderer share a single store, initial
 IPC request, and main-process subscription. Delayed initialization or mutation
@@ -187,11 +187,19 @@ the hook in multiple components cannot move the renderer back to stale state.
 The main process broadcasts only to live renderer contents that have invoked
 the theme bridge; unrelated windows and DevTools are not targeted automatically.
 
+If you select Dark and then Light before either request finishes, the hook
+keeps Light selected while the second request is pending, unless a broadcast
+arrives. If both requests fail, the hook restores the last confirmed theme.
+If Dark succeeds and Light fails, the hook settles on Dark and retains the
+Light request’s error, even if the Dark response arrives last. A delayed
+initial state can also supply the rollback state without replacing a pending
+selection.
+
 ### Loading and errors
 
 Before the main process responds, the hook uses `{ mode: "system", isDark: false }` as a temporary fallback and returns `isReady: false`. Because that fallback may not match the user's actual system theme, delay theme-dependent rendering until `isReady` becomes `true` if an initial light-theme flash would be noticeable.
 
-`error` is populated when the preload bridge is unavailable, the initial state request fails, or `setMode()` fails. A successful state update clears it. Configuration errors such as a missing preload bridge leave `isReady` as `false`.
+`error` is populated when the preload bridge is unavailable, the initial state request fails, or `setMode()` fails. A newer successful state update clears it. Configuration errors such as a missing preload bridge leave `isReady` as `false`.
 
 `setMode()` also rejects on failure so event handlers can perform their own logging, notifications, or recovery. If the hook's `error` value is sufficient for the UI, attach a no-op rejection handler to avoid an unhandled promise rejection:
 
