@@ -6,8 +6,10 @@
  */
 
 /**
- * Context-isolated preload integration for exposing the package's narrow theme
- * bridge to a renderer process.
+ * Connect a context-isolated renderer to the main process.
+ *
+ * Call {@link exposeThemeSyncBridge} once in each participating window's
+ * preload script before the renderer mounts its React components.
  *
  * @author Michael Polowczuk
  * @packageDocumentation
@@ -24,7 +26,11 @@ import { CHANNELS, type ThemeMode, type ThemeState, type ThemeSyncBridge } from 
  * only state retrieval, mode mutation, and state-change subscription. It never
  * exposes Electron's raw `ipcRenderer` object.
  *
- * @example Expose the bridge from a preload entry point.
+ * For sandboxed windows, bundle the preload and all local dependencies into
+ * a single file and keep `electron` external. A sandboxed preload cannot
+ * load shared chunks through local `require()` calls.
+ *
+ * @example Expose the bridge from a preload entry point
  * ```ts
  * import { exposeThemeSyncBridge } from
  *   "@solisware/electron-theme-sync/preload";
@@ -32,7 +38,7 @@ import { CHANNELS, type ThemeMode, type ThemeState, type ThemeSyncBridge } from 
  * exposeThemeSyncBridge();
  * ```
  *
- * @returns Nothing.
+ * @returns `void`. The renderer can access the bridge at `window.electronThemeSync`.
  * @throws `Error` if Electron cannot expose the bridge, including when
  * the function runs outside a valid preload context or the global key already
  * exists.

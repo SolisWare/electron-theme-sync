@@ -6,8 +6,11 @@
  */
 
 /**
- * React renderer API for observing and changing an Electron application's
- * native theme through the package's main-process and preload integration.
+ * Read and change the application's native theme in a React renderer.
+ *
+ * Use {@link useSystemTheme} to read the selected {@link ThemeMode} and the
+ * resolved appearance. See {@link UseSystemThemeResult} for loading, errors,
+ * and the behavior of overlapping updates.
  *
  * @author Michael Polowczuk
  * @packageDocumentation
@@ -23,26 +26,29 @@ import {
 
 export type { ThemeMode, ThemeState } from "./types.js";
 
+/** The shared theme state and controls returned by {@link useSystemTheme}. */
 export interface UseSystemThemeResult extends ThemeState {
   /**
    * Whether the hook has received an authoritative state from the main
-   * process. Delay theme-dependent rendering until this becomes `true` when
-   * an initial light-theme fallback would be visible.
+   * process. Until then, the default state is `{ mode: "system", isDark: false }`.
+   * Delay theme-dependent rendering until this becomes `true` to avoid a flash
+   * of the fallback theme.
    */
   isReady: boolean;
   /**
-   * The most recent relevant preload-bridge or IPC error. A newer successful
-   * state update clears this value. Late responses to older requests cannot
-   * clear a newer failure.
+   * The latest relevant bridge or IPC error, initially `null`. A newer
+   * successful update clears it. Late responses to older requests cannot
+   * clear a newer failure. The hook does not report file write failures.
    */
   error: Error | null;
   /**
-   * Optimistically changes and persists the user's selected theme mode.
+   * Updates the selected mode immediately and asks the main process to apply it.
+   * During the update, `isDark` reflects the last confirmed appearance.
    *
-   * The promise resolves after the renderer reconciles the main process's
-   * authoritative state. Each failed call rejects its own promise. If the
-   * latest call fails, the hook restores the last confirmed state and sets
-   * {@link error}. Until the first confirmation, it uses the startup fallback.
+   * The main process attempts to save the mode. If the write fails, the
+   * theme stays active and the promise still resolves. Each failed bridge or
+   * IPC call rejects its own promise. If the latest call fails, the hook sets
+   * {@link error} and restores the last confirmed state or the startup fallback.
    *
    * When calls overlap, an earlier success can supply the rollback state
    * without replacing a newer pending selection. The initial state request
@@ -50,17 +56,19 @@ export interface UseSystemThemeResult extends ThemeState {
    * requests that started before it arrived.
    *
    * @param mode - The new user-selected mode.
-   * @returns A promise that resolves when the update has been accepted.
+   * @returns A promise that resolves after the renderer reconciles the response.
    */
   setMode: (mode: ThemeMode) => Promise<void>;
 }
 
 /**
- * Tracks the app's theme, synced live with Electron's nativeTheme via IPC.
- * Requires `setupThemeSync()` in main and `exposeThemeSyncBridge()` in preload.
+ * Tracks Electron's `nativeTheme` and lets React components change the theme.
  *
- * `isDark` is always a resolved boolean — even when `mode` is "system" — so you
- * never have to branch on mode yourself to decide what to render.
+ * Call `setupThemeSync()` in the main process and `exposeThemeSyncBridge()`
+ * in the window's preload. If the bridge is missing, `isReady` stays `false`
+ * and `error` describes the problem.
+ *
+ * Use `isDark` to choose the appearance even when `mode` is `"system"`.
  *
  * All hook instances in the same renderer share one bridge subscription and
  * one state store. When the last hook unmounts, the store clears its cached
@@ -68,11 +76,10 @@ export interface UseSystemThemeResult extends ThemeState {
  * fresh state. Pending `setMode()` promises still settle for their callers,
  * but their responses cannot update the new subscription.
  *
- * The hook must run in a renderer whose preload called
- * `exposeThemeSyncBridge()`.
- *
- * @example Toggle between light and dark themes.
+ * @example Toggle between light and dark themes
  * ```tsx
+ * import { useSystemTheme } from "@solisware/electron-theme-sync";
+ *
  * function ThemeSelector() {
  *   const { mode, isDark, isReady, error, setMode } = useSystemTheme();
  *
@@ -97,8 +104,7 @@ export interface UseSystemThemeResult extends ThemeState {
  * }
  * ```
  *
- * @returns The current theme state, readiness and error state, and a theme
- * mutation method.
+ * @returns The shared {@link UseSystemThemeResult} for the current renderer.
  */
 export function useSystemTheme(): UseSystemThemeResult {
   const [snapshot, setSnapshot] = useState(getThemeStoreSnapshot);

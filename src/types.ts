@@ -17,8 +17,7 @@ export function isThemeMode(value: unknown): value is ThemeMode {
 }
 
 /**
- * The authoritative selected and resolved theme state shared by the main
- * process and renderer processes.
+ * The selected theme source and its resolved appearance.
  */
 export interface ThemeState {
   /**
@@ -46,8 +45,9 @@ export interface SetupThemeSyncOptions {
    */
   persistPath: string;
   /**
-   * Override the persisted file's name. Directory segments, absolute paths,
-   * and null characters are rejected. Default: "theme-sync.json".
+   * Override the persisted file's name. Omit this option or pass `undefined`
+   * to use `"theme-sync.json"`. Empty names, directory segments, absolute paths,
+   * and null characters are rejected.
    *
    * @defaultValue `"theme-sync.json"`
    */
@@ -64,7 +64,7 @@ export interface ThemeSyncController {
    * Renderer subscriptions tracked by the controller are also released. The
    * method is idempotent and safe to call more than once.
    *
-   * @returns Nothing.
+   * @returns `void`.
    */
   dispose: () => void;
 }
@@ -94,10 +94,11 @@ export interface ThemeSyncBridge {
    */
   getState: () => Promise<ThemeState>;
   /**
-   * Applies and persists a new user-selected mode in the main process.
+   * Applies a new mode in the main process and attempts to save it.
    *
    * @param mode - The selected theme source.
-   * @returns The authoritative state after applying the selection.
+   * @returns A promise resolving to the applied state, even if the file write
+   * fails. Invalid modes and IPC failures reject the promise.
    */
   setMode: (mode: ThemeMode) => Promise<ThemeState>;
   /**

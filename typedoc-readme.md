@@ -51,11 +51,14 @@ Electron nativeTheme and persisted selection
   controller during application shutdown.
 - Call `exposeThemeSyncBridge()` from every participating window's preload
   while keeping `contextIsolation` enabled and `nodeIntegration` disabled.
+  For sandboxed windows, bundle local dependencies into the preload file.
+- A successful `setMode()` call confirms the theme change. If the settings
+  file cannot be written, the theme stays active and the promise still resolves.
 - Wait for `isReady` before theme-dependent rendering when an initial fallback
   could cause a visible flash.
 - `isDark` is always the resolved color preference, even when `mode` is
   `"system"`.
-- The package synchronizes state only; it does not modify CSS or DOM state.
+- Apply the synchronized state to your own CSS or DOM attributes.
 
 ## API reference
 

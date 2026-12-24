@@ -6,6 +6,8 @@
   "name": "@solisware/electron-theme-sync API",
   "includeVersion": true,
   "readme": "typedoc-readme.md",
+  "groupOrder": ["Functions", "Variables", "Interfaces", "Type Aliases", "*"],
+  "sort": ["required-first", "source-order"],
   "excludeInternal": true,
   "excludePrivate": true,
   "excludeProtected": true,

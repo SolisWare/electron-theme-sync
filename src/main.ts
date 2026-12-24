@@ -6,8 +6,11 @@
  */
 
 /**
- * Main-process setup for native-theme synchronization, IPC registration, and
- * persistent user theme selection.
+ * Synchronize Electron's native theme across renderer windows.
+ *
+ * Call {@link setupThemeSync} with {@link SetupThemeSyncOptions} after
+ * Electron is ready. Use the returned {@link ThemeSyncController} to
+ * release the IPC handlers and listeners during shutdown.
  *
  * @author Michael Polowczuk
  * @packageDocumentation
@@ -48,10 +51,14 @@ function currentState(mode: ThemeMode): ThemeState {
  * If the file is missing, unreadable, or contains no valid mode, setup sets
  * `nativeTheme.themeSource` to `"system"` even if the app previously selected
  * light or dark. Persistence uses an atomic temporary-file replacement.
- * Write failures leave the in-memory theme change active.
+ * If a write fails, the theme stays active and the renderer still receives
+ * the updated state. The saved selection may differ on the next launch.
  *
- * @example Configure synchronization during application startup.
+ * @example Restore the theme on startup and dispose the controller on quit
  * ```ts
+ * import { app } from "electron";
+ * import { setupThemeSync } from "@solisware/electron-theme-sync/main";
+ *
  * app.whenReady().then(() => {
  *   const themeSync = setupThemeSync({
  *     persistPath: app.getPath("userData")
@@ -61,7 +68,7 @@ function currentState(mode: ThemeMode): ThemeState {
  * });
  * ```
  *
- * @param options - Persistence configuration for the selected theme mode.
+ * @param options - The settings directory and optional file name.
  * @returns A controller that removes every listener and IPC handler created by
  * this setup call.
  * @throws `TypeError` when `fileName` is empty, absolute, or contains a

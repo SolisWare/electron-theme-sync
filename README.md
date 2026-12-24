@@ -83,8 +83,10 @@ cannot access `ipcRenderer` directly. The preload bridge provides only the
 narrow theme API needed by the hook.
 
 If your application does not have a preload yet, create a minimal file such as
-`src/preload.ts` containing the code above. Configure your build to emit it as a
-JavaScript preload file, then pass that output path to `BrowserWindow`:
+`src/preload.ts` containing the code above. For a sandboxed window, bundle the
+preload and its local dependencies into one JavaScript file. Keep `electron`
+external. The sandbox blocks local `require()` calls, including shared chunks
+from the main build. Pass the bundle path to `BrowserWindow`:
 
 ```ts
 import { BrowserWindow } from "electron";
@@ -133,7 +135,7 @@ function ThemeToggle() {
       value={mode}
       onChange={(event) => {
         void setMode(event.target.value as typeof mode).catch(() => {
-          // The hook exposes the failure through `error` and restores the previous mode.
+          // The hook exposes the failure through `error` and restores the last confirmed state.
         });
       }}
     >
@@ -161,7 +163,14 @@ function App() {
 | `persistPath` | `string` | Directory to persist the chosen mode in — typically `app.getPath("userData")` |
 | `fileName` | `string` | Optional. Override the persisted file's name. Directory segments, absolute paths, and null characters are rejected. Default: `"theme-sync.json"` |
 
-Restores the persisted mode on startup, listens for OS theme changes, and registers the IPC handlers the preload bridge calls. Mode changes are persisted atomically by writing a temporary file in the same directory and renaming it into place. Persistence failures do not crash the main process or prevent the in-memory theme change. The function returns a `ThemeSyncController` with an idempotent `dispose()` method that removes its listeners and handlers. Calling `setupThemeSync()` again before disposing the active controller throws an error.
+Setup registers the IPC handlers, restores the saved mode, and listens for OS
+theme changes. Each save writes a temporary file in the same directory and
+renames it into place atomically. If the write fails, the theme stays active,
+`setMode()` still resolves, and the hook shows no save error.
+
+The returned `ThemeSyncController` has an idempotent `dispose()` method that
+removes its listeners and handlers. Calling `setupThemeSync()` again before
+disposing the active controller throws an error.
 
 ### `exposeThemeSyncBridge()` — `@solisware/electron-theme-sync/preload`
 
@@ -178,7 +187,7 @@ Returns `{ mode, isDark, isReady, error, setMode }`:
 - `isDark` — live resolved boolean, updates instantly on OS theme change when `mode` is `"system"`
 - `isReady` — `true` after the hook receives its first state from the main process
 - `error` — the latest bridge or IPC error, or `null`; cleared by a newer successful update
-- `setMode(mode)` — optimistically updates the mode and returns a promise. Each failed call rejects its own promise. If the latest call fails, the hook restores the last confirmed state (or the startup fallback if none has arrived) and sets `error`. On success, it resolves after reconciling the authoritative main-process state
+- `setMode(mode)` — updates the selection immediately and resolves once the hook reconciles the main-process response. Each failed bridge or IPC call rejects its own promise. If the latest call fails, the hook sets `error` and restores the last confirmed state or the startup fallback.
 
 All `useSystemTheme()` instances within a renderer share a single store, initial
 IPC request, and bridge subscription. The hook reconciles concurrent theme
@@ -235,8 +244,8 @@ only to those live subscribers.
 
 ### What happens if the persisted file is missing or malformed?
 
-Startup falls back to `system`. The package ignores unreadable or invalid
-persisted data rather than preventing the application from launching.
+Setup selects `system` if the file is missing, unreadable, or invalid, even
+when the app previously set `nativeTheme.themeSource` to `"light"` or `"dark"`.
 
 ### Can I call `setupThemeSync()` more than once?
 
