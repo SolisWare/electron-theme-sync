@@ -21,6 +21,7 @@ import {
 } from "./persistence.js";
 import {
   CHANNELS,
+  isThemeMode,
   type SetupThemeSyncOptions,
   type ThemeSyncController,
   type ThemeMode,
@@ -30,10 +31,6 @@ import {
 export type { SetupThemeSyncOptions, ThemeSyncController } from "./types.js";
 
 let activeController: ThemeSyncController | undefined;
-
-function isThemeMode(value: unknown): value is ThemeMode {
-  return value === "system" || value === "light" || value === "dark";
-}
 
 function currentState(mode: ThemeMode): ThemeState {
   return { mode, isDark: nativeTheme.shouldUseDarkColors };

@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import type { ThemeMode } from "./types.js";
+import { isThemeMode, type ThemeMode } from "./types.js";
 
 let temporaryFileSequence = 0;
 
@@ -24,11 +24,8 @@ export function readPersistedMode(filePath: string): ThemeMode | null {
       return null;
     }
 
-    const raw = JSON.parse(readFileSync(filePath, "utf-8"));
-    if (raw?.mode === "system" || raw?.mode === "light" || raw?.mode === "dark") {
-      return raw.mode;
-    }
-    return null;
+    const mode: unknown = JSON.parse(readFileSync(filePath, "utf-8"))?.mode;
+    return isThemeMode(mode) ? mode : null;
   } catch {
     // Corrupt or unreadable file — fall back to system default rather than throwing.
     return null;
