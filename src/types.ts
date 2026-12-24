@@ -11,6 +11,11 @@
  */
 export type ThemeMode = "system" | "light" | "dark";
 
+/** @internal */
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return value === "system" || value === "light" || value === "dark";
+}
+
 /**
  * The authoritative selected and resolved theme state shared by the main
  * process and renderer processes.
