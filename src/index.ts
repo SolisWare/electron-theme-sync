@@ -71,19 +71,28 @@ export interface UseSystemThemeResult extends ThemeState {
  * The hook must run in a renderer whose preload called
  * `exposeThemeSyncBridge()`.
  *
- * @example Render a three-way theme selector.
+ * @example Toggle between light and dark themes.
  * ```tsx
  * function ThemeSelector() {
- *   const { mode, isDark, isReady, setMode } = useSystemTheme();
+ *   const { mode, isDark, isReady, error, setMode } = useSystemTheme();
  *
  *   if (!isReady) {
- *     return null;
+ *     return error ? <span role="alert">{error.message}</span> : null;
  *   }
  *
  *   return (
- *     <button onClick={() => void setMode(isDark ? "light" : "dark")}>
- *       Current selection: {mode}
- *     </button>
+ *     <>
+ *       <button
+ *         onClick={() => {
+ *           void setMode(isDark ? "light" : "dark").catch(() => {
+ *             // The hook exposes the failure through `error`.
+ *           });
+ *         }}
+ *       >
+ *         Current selection: {mode}
+ *       </button>
+ *       {error && <span role="alert">{error.message}</span>}
+ *     </>
  *   );
  * }
  * ```
