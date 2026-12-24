@@ -57,9 +57,45 @@ function createBridge(initialRequest = Promise.resolve({ mode: "system", isDark:
   };
 }
 
-test("shares one bridge subscription across hook instances", async () => {
+function restoreWindow(previousWindow) {
+  if (previousWindow) {
+    Object.defineProperty(globalThis, "window", previousWindow);
+  } else {
+    delete globalThis.window;
+  }
+}
+
+function testHook(name, run) {
+  test(name, async () => {
+    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    let renderer;
+
+    function mount(bridge, element) {
+      globalThis.window = { electronThemeSync: bridge };
+      renderer = TestRenderer.create(element);
+    }
+
+    function unmount() {
+      if (renderer) {
+        act(() => renderer.unmount());
+        renderer = undefined;
+      }
+    }
+
+    try {
+      await run({ mount, unmount });
+    } finally {
+      try {
+        unmount();
+      } finally {
+        restoreWindow(previousWindow);
+      }
+    }
+  });
+}
+
+testHook("shares one bridge subscription across hook instances", async ({ mount, unmount }) => {
   const bridgeHarness = createBridge();
-  globalThis.window = { electronThemeSync: bridgeHarness.bridge };
   const snapshots = [];
 
   function Consumer() {
@@ -67,9 +103,9 @@ test("shares one bridge subscription across hook instances", async () => {
     return null;
   }
 
-  let renderer;
   await act(async () => {
-    renderer = TestRenderer.create(
+    mount(
+      bridgeHarness.bridge,
       React.createElement(React.Fragment, null, React.createElement(Consumer), React.createElement(Consumer))
     );
   });
@@ -77,14 +113,13 @@ test("shares one bridge subscription across hook instances", async () => {
   assert.equal(bridgeHarness.subscriptionCount, 1);
   assert.equal(snapshots.at(-1).isReady, true);
 
-  act(() => renderer.unmount());
+  unmount();
   assert.equal(bridgeHarness.unsubscriptionCount, 1);
 });
 
-test("does not let a delayed initial response overwrite a newer broadcast", async () => {
+testHook("does not let a delayed initial response overwrite a newer broadcast", async ({ mount }) => {
   const initial = deferred();
   const bridgeHarness = createBridge(initial.promise);
-  globalThis.window = { electronThemeSync: bridgeHarness.bridge };
   let latest;
 
   function Consumer() {
@@ -92,9 +127,8 @@ test("does not let a delayed initial response overwrite a newer broadcast", asyn
     return null;
   }
 
-  let renderer;
   act(() => {
-    renderer = TestRenderer.create(React.createElement(Consumer));
+    mount(bridgeHarness.bridge, React.createElement(Consumer));
   });
   act(() => {
     bridgeHarness.emit({ mode: "dark", isDark: true });
@@ -106,17 +140,13 @@ test("does not let a delayed initial response overwrite a newer broadcast", asyn
 
   assert.equal(latest.mode, "dark");
   assert.equal(latest.isDark, true);
-  act(() => {
-    renderer.unmount();
-  });
 });
 
-test("rolls back optimistic state and exposes setMode failures", async () => {
+testHook("rolls back optimistic state and exposes setMode failures", async ({ mount }) => {
   const bridgeHarness = createBridge(Promise.resolve({ mode: "light", isDark: false }));
   bridgeHarness.bridge.setMode = async () => {
     throw new Error("IPC failed");
   };
-  globalThis.window = { electronThemeSync: bridgeHarness.bridge };
   let latest;
 
   function Consumer() {
@@ -124,9 +154,8 @@ test("rolls back optimistic state and exposes setMode failures", async () => {
     return null;
   }
 
-  let renderer;
   await act(async () => {
-    renderer = TestRenderer.create(React.createElement(Consumer));
+    mount(bridgeHarness.bridge, React.createElement(Consumer));
   });
   await act(async () => {
     await assert.rejects(latest.setMode("dark"), /IPC failed/);
@@ -134,9 +163,6 @@ test("rolls back optimistic state and exposes setMode failures", async () => {
 
   assert.equal(latest.mode, "light");
   assert.match(latest.error.message, /IPC failed/);
-  act(() => {
-    renderer.unmount();
-  });
 });
 
 const system = { mode: "system", isDark: false };
@@ -149,7 +175,7 @@ function testOrdering(name, run, { delayInitial = false } = {}) {
     const initial = deferred();
     const writes = [];
     let broadcast;
-    const previousWindow = globalThis.window;
+    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
     globalThis.window = {
       electronThemeSync: {
         getState: () => initial.promise,
@@ -177,7 +203,7 @@ function testOrdering(name, run, { delayInitial = false } = {}) {
       });
     } finally {
       unsubscribe();
-      globalThis.window = previousWindow;
+      restoreWindow(previousWindow);
     }
   });
 }
@@ -295,14 +321,13 @@ testOrdering("a late initial failure cannot replace a newer write error",
     assert.match(snapshot().error.message, /write failed/);
   }, { delayInitial: true });
 
-test("remount starts with the fallback and clears the previous theme and error", async () => {
+testHook("remount starts with the fallback and clears the previous theme and error", async ({ mount, unmount }) => {
   const first = createBridge(Promise.resolve(dark));
   first.bridge.setMode = async () => {
     throw new Error("old error");
   };
   const initial = deferred();
   const second = createBridge(initial.promise);
-  const previousWindow = globalThis.window;
   const snapshots = [];
 
   function Consumer() {
@@ -310,36 +335,28 @@ test("remount starts with the fallback and clears the previous theme and error",
     return null;
   }
 
-  let renderer;
-  try {
-    globalThis.window = { electronThemeSync: first.bridge };
-    await act(async () => {
-      renderer = TestRenderer.create(React.createElement(Consumer));
-    });
-    await act(async () => {
-      await assert.rejects(snapshots.at(-1).setMode("light"), /old error/);
-    });
-    assert.equal(snapshots.at(-1).mode, "dark");
-    assert.match(snapshots.at(-1).error.message, /old error/);
-    act(() => renderer.unmount());
+  await act(async () => {
+    mount(first.bridge, React.createElement(Consumer));
+  });
+  await act(async () => {
+    await assert.rejects(snapshots.at(-1).setMode("light"), /old error/);
+  });
+  assert.equal(snapshots.at(-1).mode, "dark");
+  assert.match(snapshots.at(-1).error.message, /old error/);
+  unmount();
 
-    snapshots.length = 0;
-    globalThis.window = { electronThemeSync: second.bridge };
-    act(() => {
-      renderer = TestRenderer.create(React.createElement(Consumer));
-    });
-    const { setMode, ...firstRender } = snapshots[0];
-    assert.deepEqual(firstRender, { ...system, isReady: false, error: null });
-    await act(async () => {
-      initial.resolve(light);
-      await initial.promise;
-    });
-    assert.equal(snapshots.at(-1).isReady, true);
-    assert.equal(snapshots.at(-1).mode, "light");
-  } finally {
-    act(() => renderer.unmount());
-    globalThis.window = previousWindow;
-  }
+  snapshots.length = 0;
+  act(() => {
+    mount(second.bridge, React.createElement(Consumer));
+  });
+  const { setMode, ...firstRender } = snapshots[0];
+  assert.deepEqual(firstRender, { ...system, isReady: false, error: null });
+  await act(async () => {
+    initial.resolve(light);
+    await initial.promise;
+  });
+  assert.equal(snapshots.at(-1).isReady, true);
+  assert.equal(snapshots.at(-1).mode, "light");
 });
 
 for (const fails of [false, true]) {
@@ -352,7 +369,7 @@ for (const fails of [false, true]) {
     first.bridge.setMode = () => oldWrite.promise;
     const initial = deferred();
     const second = createBridge(initial.promise);
-    const previousWindow = globalThis.window;
+    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
     globalThis.window = { electronThemeSync: first.bridge };
     const unsubscribe = store.subscribeToThemeStore(() => {});
     const change = store.setThemeStoreMode("dark");
@@ -377,7 +394,7 @@ for (const fails of [false, true]) {
       assert.deepEqual(store.getThemeStoreSnapshot(), { ...light, isReady: true, error: null });
     } finally {
       cleanup();
-      globalThis.window = previousWindow;
+      restoreWindow(previousWindow);
     }
   });
 }
@@ -385,7 +402,7 @@ for (const fails of [false, true]) {
 test("cleans up independent subscriptions that reuse a callback", async () => {
   const store = await loadRendererStore();
   const harness = createBridge();
-  const previousWindow = globalThis.window;
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   globalThis.window = { electronThemeSync: harness.bridge };
   const listener = () => {};
   const first = store.subscribeToThemeStore(listener);
@@ -411,7 +428,7 @@ test("cleans up independent subscriptions that reuse a callback", async () => {
   } finally {
     first();
     second();
-    globalThis.window = previousWindow;
+    restoreWindow(previousWindow);
   }
 });
 
@@ -420,7 +437,7 @@ test("keeps the confirmed state and pending write until the last subscriber leav
   const first = createBridge(Promise.resolve(light));
   const write = deferred();
   first.bridge.setMode = () => write.promise;
-  const previousWindow = globalThis.window;
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   globalThis.window = { electronThemeSync: first.bridge };
   const unsubscribe = store.subscribeToThemeStore(() => {});
   const cleanup = store.subscribeToThemeStore(() => {});
@@ -435,6 +452,6 @@ test("keeps the confirmed state and pending write until the last subscriber leav
     assert.equal(store.getThemeStoreSnapshot().mode, "light");
   } finally {
     cleanup();
-    globalThis.window = previousWindow;
+    restoreWindow(previousWindow);
   }
 });
