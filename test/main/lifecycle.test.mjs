@@ -6,7 +6,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -73,6 +73,53 @@ for (const channel of ["electron-theme-sync:get-state", "electron-theme-sync:set
     });
   });
 }
+
+// Run before other writes so the first temporary filename has sequence zero.
+test("preserves an existing temporary file when a save collides", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const filePath = join(persistPath, "theme-sync.json");
+    const collision = `theme-sync.json.${process.pid}.0.tmp`;
+    const collisionPath = join(persistPath, collision);
+    await writeFile(filePath, '{"mode":"system"}');
+    await writeFile(collisionPath, "existing file");
+    const controller = setupThemeSync({ persistPath });
+    const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
+    try {
+      assert.deepEqual(setMode({ sender }, "dark"), { mode: "dark", isDark: true });
+      assert.equal(await readFile(filePath, "utf8"), '{"mode":"system"}');
+      assert.equal(await readFile(collisionPath, "utf8"), "existing file");
+
+      setMode({ sender }, "light");
+      assert.deepEqual(JSON.parse(await readFile(filePath, "utf8")), { mode: "light" });
+      assert.equal(await readFile(collisionPath, "utf8"), "existing file");
+    } finally {
+      controller.dispose();
+    }
+  });
+});
+
+test("removes its temporary file after a failed rename and can save again", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const fileName = "theme-sync.json";
+    const filePath = join(persistPath, fileName);
+    await mkdir(filePath);
+    const controller = setupThemeSync({ persistPath });
+    const setMode = electronMock.handlers.get("electron-theme-sync:set-mode");
+    const sender = electronMock.createWebContents();
+    try {
+      assert.deepEqual(setMode({ sender }, "dark"), { mode: "dark", isDark: true });
+      assert.deepEqual(await readdir(persistPath), [fileName]);
+
+      await rm(filePath, { recursive: true });
+      setMode({ sender }, "light");
+      assert.deepEqual(JSON.parse(await readFile(filePath, "utf8")), { mode: "light" });
+      assert.deepEqual(await readdir(persistPath), [fileName]);
+    } finally {
+      controller.dispose();
+    }
+  });
+});
 
 test("persists valid modes and coalesces duplicate broadcasts", async () => {
   await withTemporaryDirectory(async (persistPath) => {

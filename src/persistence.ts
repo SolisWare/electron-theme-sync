@@ -6,8 +6,10 @@
  */
 
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   unlinkSync,
@@ -56,18 +58,28 @@ export function resolvePersistedFilePath(
 
 export function writePersistedMode(filePath: string, mode: ThemeMode): void {
   const temporaryFilePath = `${filePath}.${process.pid}.${temporaryFileSequence++}.tmp`;
+  let createdTemporaryFile = false;
 
   try {
     mkdirSync(dirname(filePath), { recursive: true });
-    writeFileSync(temporaryFilePath, JSON.stringify({ mode }), "utf-8");
+    const descriptor = openSync(temporaryFilePath, "wx");
+    createdTemporaryFile = true;
+    try {
+      writeFileSync(descriptor, JSON.stringify({ mode }), "utf-8");
+    } finally {
+      closeSync(descriptor);
+    }
     renameSync(temporaryFilePath, filePath);
   } catch {
-    // Persistence is a nice-to-have, not a correctness requirement — swallow write errors
-    // rather than crashing the main process over a settings file.
+    // Keep the in-memory theme active if persistence fails. A failed
+    // exclusive open can mean the temporary path belongs to someone else.
+    if (!createdTemporaryFile) {
+      return;
+    }
     try {
       unlinkSync(temporaryFilePath);
     } catch {
-      // The temporary file may not have been created or may already have been moved.
+      // Cleanup is best effort if the file or directory is no longer accessible.
     }
   }
 }
