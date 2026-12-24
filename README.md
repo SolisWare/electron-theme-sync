@@ -159,7 +159,7 @@ function App() {
 | Option | Type | Description |
 |---|---|---|
 | `persistPath` | `string` | Directory to persist the chosen mode in — typically `app.getPath("userData")` |
-| `fileName` | `string` | Optional. Override the persisted file's name. Directory segments and absolute paths are rejected. Default: `"theme-sync.json"` |
+| `fileName` | `string` | Optional. Override the persisted file's name. Directory segments, absolute paths, and null characters are rejected. Default: `"theme-sync.json"` |
 
 Restores the persisted mode on startup, listens for OS theme changes, and registers the IPC handlers the preload bridge calls. Mode changes are persisted atomically by writing a temporary file in the same directory and renaming it into place. Persistence failures do not crash the main process or prevent the in-memory theme change. The function returns a `ThemeSyncController` with an idempotent `dispose()` method that removes its listeners and handlers. Calling `setupThemeSync()` again before disposing the active controller throws an error.
 

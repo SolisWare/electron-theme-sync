@@ -46,8 +46,8 @@ export interface SetupThemeSyncOptions {
    */
   persistPath: string;
   /**
-   * Override the persisted file's name. Directory segments and absolute paths
-   * are rejected. Default: "theme-sync.json".
+   * Override the persisted file's name. Directory segments, absolute paths,
+   * and null characters are rejected. Default: "theme-sync.json".
    *
    * @defaultValue `"theme-sync.json"`
    */

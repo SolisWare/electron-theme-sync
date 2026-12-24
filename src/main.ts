@@ -65,7 +65,7 @@ function currentState(mode: ThemeMode): ThemeState {
  * @returns A controller that removes every listener and IPC handler created by
  * this setup call.
  * @throws `TypeError` when `fileName` is empty, absolute, or contains a
- * directory segment.
+ * directory segment or null character.
  * @throws `Error` when another active controller is already configured,
  * or when Electron rejects IPC-handler registration.
  */

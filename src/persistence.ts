@@ -41,6 +41,7 @@ export function resolvePersistedFilePath(
   if (
     typeof fileName !== "string" ||
     fileName.length === 0 ||
+    fileName.includes("\0") ||
     fileName === "." ||
     fileName === ".." ||
     isAbsolute(fileName) ||
@@ -49,7 +50,7 @@ export function resolvePersistedFilePath(
     fileName.includes("\\")
   ) {
     throw new TypeError(
-      "electron-theme-sync: fileName must be a file name without directory segments."
+      "electron-theme-sync: fileName must be a file name without directory segments or null characters."
     );
   }
 

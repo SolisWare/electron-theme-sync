@@ -162,6 +162,24 @@ test("writes custom filenames atomically without leaving temporary files", async
   });
 });
 
+test("rejects embedded null characters before registering IPC or changing the theme", async () => {
+  await withTemporaryDirectory(async (persistPath) => {
+    const { nativeTheme, handlers } = electronMock;
+    nativeTheme.themeSource = "dark";
+    let controller;
+    try {
+      assert.throws(() => {
+        controller = setupThemeSync({ persistPath, fileName: "theme\0sync.json" });
+      }, { name: "TypeError", message: /null character/ });
+    } finally {
+      controller?.dispose();
+    }
+    assert.equal(handlers.size, 0);
+    assert.equal(nativeTheme.listenerCount("updated"), 0);
+    assert.equal(nativeTheme.themeSource, "dark");
+  });
+});
+
 test("rejects filenames that can escape the persistence directory", async () => {
   await withTemporaryDirectory(async (persistPath) => {
     const invalidFileNames = [
