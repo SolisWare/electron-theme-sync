@@ -23,7 +23,6 @@ const INITIAL_SNAPSHOT: ThemeStoreSnapshot = {
 let snapshot = INITIAL_SNAPSHOT;
 let bridge: ThemeSyncBridge | undefined;
 let unsubscribeFromBridge: (() => void) | undefined;
-let subscriberCount = 0;
 let generation = 0;
 // Order reads and writes when issued, and broadcasts when received.
 let revision = 0;
@@ -135,10 +134,11 @@ export function getThemeStoreSnapshot(): ThemeStoreSnapshot {
 }
 
 export function subscribeToThemeStore(listener: StoreListener): () => void {
-  listeners.add(listener);
-  subscriberCount += 1;
+  // Give each subscription its own identity, even when callbacks are reused.
+  const subscription = () => listener();
+  listeners.add(subscription);
 
-  if (subscriberCount === 1) {
+  if (listeners.size === 1) {
     startBridgeSubscription();
   }
 
@@ -147,12 +147,11 @@ export function subscribeToThemeStore(listener: StoreListener): () => void {
   listener();
 
   return () => {
-    if (!listeners.delete(listener)) {
+    if (!listeners.delete(subscription)) {
       return;
     }
 
-    subscriberCount -= 1;
-    if (subscriberCount === 0) {
+    if (listeners.size === 0) {
       stopBridgeSubscription();
     }
   };

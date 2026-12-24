@@ -382,6 +382,39 @@ for (const fails of [false, true]) {
   });
 }
 
+test("cleans up independent subscriptions that reuse a callback", async () => {
+  const store = await loadRendererStore();
+  const harness = createBridge();
+  const previousWindow = globalThis.window;
+  globalThis.window = { electronThemeSync: harness.bridge };
+  const listener = () => {};
+  const first = store.subscribeToThemeStore(listener);
+  const second = store.subscribeToThemeStore(listener);
+  try {
+    assert.equal(harness.subscriptionCount, 1);
+    first();
+    first();
+    assert.equal(harness.unsubscriptionCount, 0);
+    second();
+    second();
+    assert.equal(harness.unsubscriptionCount, 1);
+
+    const third = store.subscribeToThemeStore(listener);
+    try {
+      first();
+      assert.equal(harness.subscriptionCount, 2);
+      assert.equal(harness.unsubscriptionCount, 1);
+    } finally {
+      third();
+    }
+    assert.equal(harness.unsubscriptionCount, 2);
+  } finally {
+    first();
+    second();
+    globalThis.window = previousWindow;
+  }
+});
+
 test("keeps the confirmed state and pending write until the last subscriber leaves", async () => {
   const store = await loadRendererStore();
   const first = createBridge(Promise.resolve(light));
