@@ -1,6 +1,6 @@
 {
   "name": "electron-theme-sync-typescript-example",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A complete Electron and React theme switcher example.",
   "type": "module",
