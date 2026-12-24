@@ -86,11 +86,9 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
   let broadcastScheduled = false;
   let getStateHandlerRegistered = false;
   let setModeHandlerRegistered = false;
-  const subscribers = new Set<Electron.WebContents>();
   const destroyedListeners = new Map<Electron.WebContents, () => void>();
 
   const removeSubscriber = (subscriber: Electron.WebContents) => {
-    subscribers.delete(subscriber);
     const destroyedListener = destroyedListeners.get(subscriber);
     if (destroyedListener) {
       subscriber.removeListener("destroyed", destroyedListener);
@@ -99,7 +97,7 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
   };
 
   const registerSubscriber = (subscriber: Electron.WebContents) => {
-    if (subscribers.has(subscriber) || subscriber.isDestroyed()) {
+    if (destroyedListeners.has(subscriber) || subscriber.isDestroyed()) {
       return;
     }
 
@@ -107,7 +105,6 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
       removeSubscriber(subscriber);
     };
 
-    subscribers.add(subscriber);
     destroyedListeners.set(subscriber, handleDestroyed);
     subscriber.once("destroyed", handleDestroyed);
   };
@@ -118,7 +115,7 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
     }
 
     const state = currentState(nativeTheme.themeSource as ThemeMode);
-    for (const subscriber of [...subscribers]) {
+    for (const subscriber of [...destroyedListeners.keys()]) {
       if (subscriber.isDestroyed()) {
         removeSubscriber(subscriber);
         continue;
@@ -163,7 +160,7 @@ export function setupThemeSync(options: SetupThemeSyncOptions): ThemeSyncControl
     if (setModeHandlerRegistered) {
       ipcMain.removeHandler(CHANNELS.SET_MODE);
     }
-    for (const subscriber of [...subscribers]) {
+    for (const subscriber of [...destroyedListeners.keys()]) {
       removeSubscriber(subscriber);
     }
     if (activeController === controller) {
